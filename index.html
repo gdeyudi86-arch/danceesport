@@ -1371,6 +1371,9 @@
             <button type="button" class="btn" onclick="switchActiveSessionCodePrompt()">
               <span>Pindah / Ganti Kode Sesi</span>
             </button>
+            <button type="button" class="btn btn-amber" onclick="seedAll17SessionsToFirestore()">
+              <span>Seed Semua Sesi (1–17) ke Firestore</span>
+            </button>
           </div>
 
           <div>
@@ -1495,6 +1498,23 @@
               </button>
             </div>
           </div>
+
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">
+            <div class="row-between">
+              <div>
+                <div style="font-size:0.86rem; font-weight:800; color:var(--ink);">Firestore Security Rules (Update Real-Time)</div>
+                <div style="font-size:0.78rem; color:var(--ink-muted);">Salin rules di bawah ke Firebase Console &gt; Firestore Database &gt; Rules agar sinkronisasi semua sesi berjalan lancar.</div>
+              </div>
+              <div class="row-gap">
+                <button type="button" class="btn btn-sm" onclick="toggleFirestoreRulesBox()">Lihat Firestore Rules</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="copyFirestoreRulesText()">Salin Rules</button>
+              </div>
+            </div>
+            <div id="firestoreRulesBox" class="hidden" style="margin-top:10px;">
+              <pre id="firestoreRulesCode" class="mono" style="background:#0f172a; color:#e2e8f0; padding:12px 14px; border-radius:10px; font-size:0.78rem; overflow-x:auto; margin:0;"></pre>
+            </div>
+          </div>
+
 
           <div id="roundCompletionGateBanner" class="round-gate-banner" style="margin-top:14px; margin-bottom:0;">
             <div>
@@ -2050,25 +2070,52 @@
       return dbFirestore;
     }
 
+    
+    
     function subscribeSessionRegistry() {
+      renderKnownSessionQuickButtons();
+      renderAdminSessionRegistry();
       const db = ensureFirestoreApp();
       if (!db) return;
       if (typeof registryUnsub === "function") registryUnsub();
-      registryUnsub = db.collection("dancesport_sessions").doc("_SESSION_REGISTRY").onSnapshot(
-        (snap) => {
-          if (snap.exists) {
-            const data = snap.data() || {};
-            if (data.sessions && typeof data.sessions === "object") {
-              sessionRegistryCache = { ...sessionRegistryCache, ...data.sessions };
-              renderKnownSessionQuickButtons();
-              renderAdminSessionRegistry();
-      renderSesi17Selector();
+      registryUnsub = db.collection("dancesport_sessions").onSnapshot(
+        (colSnap) => {
+          const nextMap = {};
+          colSnap.forEach((docSnap) => {
+            if (!docSnap.exists) return;
+            if (docSnap.id === "_SESSION_REGISTRY") {
+              const regData = docSnap.data() || {};
+              const sessionsObj = regData.sessions || {};
+              Object.keys(sessionsObj).forEach((k) => {
+                const code = String(k).toUpperCase();
+                const item = sessionsObj[k] || {};
+                nextMap[code] = {
+                  code,
+                  eventName: item.eventName || `Lomba ${code}`,
+                  updatedAt: item.updatedAt || Date.now()
+                };
+              });
+              return;
             }
-          }
+            const d = docSnap.data() || {};
+            const code = String(docSnap.id).toUpperCase();
+            nextMap[code] = {
+              code,
+              eventName: d.eventName || `Lomba ${code}`,
+              updatedAt: d.updatedAt || Date.now()
+            };
+          });
+          sessionRegistryCache = nextMap;
+          renderKnownSessionQuickButtons();
+          renderAdminSessionRegistry();
+          renderSesi17Selector();
         },
-        () => {}
+        (err) => {
+          console.error("Registry snapshot error:", err);
+        }
       );
     }
+
 
     function subscribeLobbyPreview(code) {
       const db = ensureFirestoreApp();
@@ -2117,7 +2164,7 @@
         updatedAt: Date.now()
       };
       sessionRegistryCache[cleanCode] = entry;
-      renderKnownSessionQuickButtons();
+        renderKnownSessionQuickButtons();
       renderAdminSessionRegistry();
       try {
         await db.collection("dancesport_sessions").doc("_SESSION_REGISTRY").set(
@@ -2210,7 +2257,39 @@
 
 
 
+    
+    
+    
+    
     function buildSeedData() {
+      const seededCategories = [
+        {
+          id: "cat_latin_ffa",
+          name: "FFA Cha-Cha-Cha",
+          participants: [
+            { bib: "101", name: "Putu & Komang" },
+            { bib: "102", name: "Made & Ayu" },
+            { bib: "103", name: "Nyoman & Sari" },
+            { bib: "104", name: "Ketut & Dewi" },
+            { bib: "105", name: "Agus & Rina" },
+            { bib: "106", name: "Budi & Tania" },
+            { bib: "107", name: "Rama & Shinta" },
+            { bib: "108", name: "Dewa & Bulan" }
+          ]
+        }
+      ];
+
+      SESSIONS_17_PRESET.forEach((s) => {
+        const catId = "cat_" + s.key;
+        if (!seededCategories.some((c) => c.id === catId || c.name === s.categoryName)) {
+          seededCategories.push({
+            id: catId,
+            name: s.categoryName,
+            participants: buildSampleParticipantsForSession(s.sesi, s.isFinal ? 6 : Math.max(s.quota + 2, 8))
+          });
+        }
+      });
+
       return {
         seededAt: Date.now(),
         updatedAt: Date.now(),
@@ -2220,8 +2299,9 @@
         activeCategoryId: "cat_latin_ffa",
         activeRound: "Penyisihan",
         activeDance: "Cha-Cha-Cha",
-        quota: 4,
+        quota: 6,
         autoQuotaByParticipants: false,
+        sessionsRundown: SESSIONS_17_PRESET,
         judges: {
           j1: { active: true, pending: false, name: "Juri 1" },
           j2: { active: true, pending: false, name: "Juri 2" },
@@ -2234,33 +2314,91 @@
           j9: { active: false, pending: false, name: "Juri 9" },
           j10: { active: false, pending: false, name: "Juri 10" }
         },
-        categories: [
-          {
-            id: "cat_latin_ffa",
-            name: "FFA Cha-Cha-Cha",
-            participants: [
-              { bib: "101", name: "Putu & Komang" },
-              { bib: "102", name: "Made & Ayu" },
-              { bib: "103", name: "Nyoman & Sari" },
-              { bib: "104", name: "Ketut & Dewi" },
-              { bib: "105", name: "Agus & Rina" },
-              { bib: "106", name: "Budi & Tania" }
-            ]
-          },
-          {
-            id: "cat_standard_couple",
-            name: "Couple Standard Ballroom",
-            participants: [
-              { bib: "201", name: "Rama & Shinta" },
-              { bib: "202", name: "Dewa & Bulan" },
-              { bib: "203", name: "Arjuna & Citra" }
-            ]
-          }
-        ],
+        categories: seededCategories,
         votes: {},
         auditLogs: []
       };
     }
+
+    
+    async function seedAll17SessionsToFirestore() {
+      const db = ensureFirestoreApp();
+      if (!db) return alert("Firestore belum terhubung.");
+      if (!confirm("Seed seluruh 18 preset rundown sesi (Sesi 1 s.d. Sesi 17 termasuk 15a/15b) ke Firestore dan daftar sesi?")) return;
+      try {
+        const baseSeed = buildSeedData();
+        const batch = db.batch();
+        const registryBatchUpdate = {};
+
+        SESSIONS_17_PRESET.forEach((s) => {
+          const code = "SESI-" + String(s.key).toUpperCase().replace(/[^A-Z0-9]/g, "");
+          const docRef = db.collection("dancesport_sessions").doc(code);
+          const sessionDoc = {
+            ...baseSeed,
+            seededAt: Date.now(),
+            updatedAt: Date.now(),
+            eventName: s.title,
+            activeRound: s.round,
+            activeDance: s.dance,
+            danceSequence: s.dance,
+            quota: s.quota,
+            activeCategoryId: "cat_" + s.key
+          };
+          batch.set(docRef, sessionDoc, { merge: false });
+          registryBatchUpdate[code] = {
+            code,
+            eventName: s.title,
+            updatedAt: Date.now()
+          };
+          sessionRegistryCache[code] = registryBatchUpdate[code];
+        });
+
+        const regRef = db.collection("dancesport_sessions").doc("_SESSION_REGISTRY");
+        batch.set(regRef, { updatedAt: Date.now(), sessions: registryBatchUpdate }, { merge: true });
+        await batch.commit();
+            renderKnownSessionQuickButtons();
+        renderAdminSessionRegistry();
+        alert("Seluruh sesi berhasil di-seed ke Firestore dan muncul di daftar kode sesi.");
+      } catch (err) {
+        alert("Gagal seed semua sesi: " + err.message);
+      }
+    }
+
+    function getFirestoreRulesText() {
+      return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /dancesport_sessions/{sessionId} {
+      allow read, write: if true;
+    }
+    match /dancesport_sessions/{sessionId}/{subcollection=**} {
+      allow read, write: if true;
+    }
+  }
+}`;
+    }
+
+    function toggleFirestoreRulesBox() {
+      const box = document.getElementById("firestoreRulesBox");
+      const pre = document.getElementById("firestoreRulesCode");
+      if (!box || !pre) return;
+      pre.textContent = getFirestoreRulesText();
+      box.classList.toggle("hidden");
+    }
+
+    function copyFirestoreRulesText() {
+      const text = getFirestoreRulesText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          alert("Firestore Rules berhasil disalin ke clipboard.");
+        }).catch(() => {
+          prompt("Salin Firestore Rules berikut:", text);
+        });
+      } else {
+        prompt("Salin Firestore Rules berikut:", text);
+      }
+    }
+
 
 
     const rtChannel = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("dancesport_ejudging_rt_v13") : null;
@@ -2380,7 +2518,8 @@
           async (docSnap) => {
             if (docSnap.exists) {
               state = normalizeDoc(docSnap.data());
-              renderLoginJudgeTiles(state.judges);
+              subscribeSessionRegistry();
+    renderLoginJudgeTiles(state.judges);
     renderKnownSessionQuickButtons();
     renderAdminSessionRegistry();
     subscribeSessionRegistry();
@@ -2774,24 +2913,25 @@
     }
 
     
-    const SESSIONS_17_PRESET = [
-      { sesi: 1, title: "Sesi 1 — FFA Cha-Cha-Cha", categoryName: "FFA Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 2, title: "Sesi 2 — FFA Rumba", categoryName: "FFA Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 3, title: "Sesi 3 — FFA Jive", categoryName: "FFA Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 4, title: "Sesi 4 — Semifinal FFA Cha-Cha-Cha (6 Besar)", categoryName: "FFA Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 5, title: "Sesi 5 — Semifinal FFA Rumba (6 Besar)", categoryName: "FFA Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 6, title: "Sesi 6 — Semifinal FFA Jive (6 Besar)", categoryName: "FFA Jive", round: "Semi Final", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 7, title: "Sesi 7 — Final FFA Cha-Cha-Cha (Placing 1–6)", categoryName: "FFA Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
-      { sesi: 8, title: "Sesi 8 — Final FFA Rumba (Placing 1–6)", categoryName: "FFA Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
-      { sesi: 9, title: "Sesi 9 — Final FFA Jive (Placing 1–6)", categoryName: "FFA Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true },
-      { sesi: 10, title: "Sesi 10 — Solo Cha-Cha-Cha", categoryName: "Solo Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
-      { sesi: 11, title: "Sesi 11 — Solo Rumba", categoryName: "Solo Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 12, title: "Sesi 12 — Solo Jive", categoryName: "Solo Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 13, title: "Sesi 13 — Perempat Final Solo Cha-Cha-Cha (10 Besar)", categoryName: "Solo Cha-Cha-Cha", round: "Perempat Final", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
-      { sesi: 14, title: "Sesi 14 — Semifinal Solo Rumba (6 Besar)", categoryName: "Solo Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 15, title: "Sesi 15 — Semifinal Solo Cha-Cha-Cha (6 Besar)", categoryName: "Solo Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 16, title: "Sesi 16 — Final Solo Rumba (Placing 1–6)", categoryName: "Solo Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
-      { sesi: 17, title: "Sesi 17 — Final Solo Cha-Cha-Cha & Jive (Placing 1–6)", categoryName: "Final Cha-Cha-Cha & Jive", round: "Final", dance: "Cha-Cha-Cha & Jive", quota: 6, isFinal: true }
+        const SESSIONS_17_PRESET = [
+      { sesi: 1, key: "sesi_1", title: "Sesi 1 — FFA Cha-Cha-Cha", categoryName: "FFA Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 2, key: "sesi_2", title: "Sesi 2 — FFA Rumba", categoryName: "FFA Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 3, key: "sesi_3", title: "Sesi 3 — FFA Jive", categoryName: "FFA Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 4, key: "sesi_4", title: "Sesi 4 — Semifinal FFA Cha-Cha-Cha (6)", categoryName: "FFA Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 5, key: "sesi_5", title: "Sesi 5 — Semifinal Rumba (6)", categoryName: "FFA Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 6, key: "sesi_6", title: "Sesi 6 — Semifinal Jive (6)", categoryName: "FFA Jive", round: "Semi Final", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 7, key: "sesi_7", title: "Sesi 7 — Final FFA Cha-Cha-Cha (Placing 1–6)", categoryName: "FFA Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
+      { sesi: 8, key: "sesi_8", title: "Sesi 8 — Final FFA Rumba (Placing 1–6)", categoryName: "FFA Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
+      { sesi: 9, key: "sesi_9", title: "Sesi 9 — Final FFA Jive (Placing 1–6)", categoryName: "FFA Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true },
+      { sesi: 10, key: "sesi_10", title: "Sesi 10 — Solo Cha-Cha-Cha", categoryName: "Solo Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
+      { sesi: 11, key: "sesi_11", title: "Sesi 11 — Solo Rumba", categoryName: "Solo Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 12, key: "sesi_12", title: "Sesi 12 — Solo Jive", categoryName: "Solo Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 13, key: "sesi_13", title: "Sesi 13 — Perempat Final Solo Cha-Cha-Cha (10)", categoryName: "Solo Cha-Cha-Cha", round: "Perempat Final", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
+      { sesi: 14, key: "sesi_14", title: "Sesi 14 — Semifinal Solo Rumba (6)", categoryName: "Solo Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 15, key: "sesi_15a", title: "Sesi 15a — Semifinal Solo Cha-Cha-Cha (6)", categoryName: "Solo Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 16, key: "sesi_15b", title: "Sesi 15b — Final Solo Rumba (Placing 1–6)", categoryName: "Solo Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
+      { sesi: 17, key: "sesi_16", title: "Sesi 16 — Final Cha-Cha-Cha (Placing 1–6)", categoryName: "Final Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
+      { sesi: 18, key: "sesi_17", title: "Sesi 17 — Final Jive (Placing 1–6)", categoryName: "Final Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true }
     ];
 
     function buildSampleParticipantsForSession(sesiNum, count) {
@@ -2811,8 +2951,8 @@
       return out;
     }
 
-    function applySesi17PresetByNumber(sesiNum) {
-      const preset = SESSIONS_17_PRESET.find((s) => s.sesi === Number(sesiNum));
+    function applySesi17PresetByNumber(sesiNumOrKey) {
+      const preset = SESSIONS_17_PRESET.find((s) => s.key === String(sesiNumOrKey) || s.sesi === Number(sesiNumOrKey));
       if (!preset) return;
       const catId = "cat_sesi_" + preset.sesi;
       const pCount = preset.isFinal ? 6 : Math.max(preset.quota + 2, 8);
@@ -2847,7 +2987,7 @@
         s.dance.toLowerCase() === (state.activeDance || "").toLowerCase()
       );
       sel.innerHTML = SESSIONS_17_PRESET.map((s) =>
-        `<option value="${s.sesi}" ${matched && matched.sesi === s.sesi ? "selected" : ""}>${escapeText(s.title)} — Kuota ${s.quota}</option>`
+        `<option value="${escapeAttr(s.key)}" ${matched && matched.key === s.key ? "selected" : ""}>${escapeText(s.title)} — Kuota ${s.quota}</option>`
       ).join("");
     }
 
@@ -3815,7 +3955,12 @@
     function escapeAttr(str) {
       return escapeText(str).replace(/'/g, "&#39;");
     }
+    
+    ensureFirestoreApp();
+    subscribeSessionRegistry();
+    subscribeLobbyPreview(document.getElementById("sessionInput")?.value || currentSession);
     renderLoginJudgeTiles(state.judges);
+
   </script>
 </body>
 </html>

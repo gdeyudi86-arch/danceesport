@@ -1158,6 +1158,7 @@
     }
 
   </style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><rect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%231d4ed8%22/><path d=%22M12 4L4 8l8 4 8-4-8-4zm-8 8l8 4 8-4m-8 4v4%22 stroke=%22%23fff%22 stroke-width=%222%22 fill=%22none%22/></svg>" />
 </head>
 <body>
 
@@ -1503,7 +1504,7 @@
             <div class="row-between">
               <div>
                 <div style="font-size:0.86rem; font-weight:800; color:var(--ink);">Firestore Security Rules (Update Real-Time)</div>
-                <div style="font-size:0.78rem; color:var(--ink-muted);">Salin rules di bawah ke Firebase Console &gt; Firestore Database &gt; Rules agar sinkronisasi semua sesi berjalan lancar.</div>
+                <div style="font-size:0.78rem; color:var(--ink-muted);">Salin rules di bawah ke Firebase Console &gt; Firestore Database &gt; Rules untuk memvalidasi struktur sesi/juri dan mencegah penghapusan dokumen secara tidak sengaja.</div>
               </div>
               <div class="row-gap">
                 <button type="button" class="btn btn-sm" onclick="toggleFirestoreRulesBox()">Lihat Firestore Rules</button>
@@ -2314,6 +2315,45 @@
     
     
     
+    const SESSIONS_17_PRESET = [
+      { sesi: 1, key: "sesi_1", title: "Sesi 1 — FFA Cha-Cha-Cha", categoryName: "FFA Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 2, key: "sesi_2", title: "Sesi 2 — FFA Rumba", categoryName: "FFA Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 3, key: "sesi_3", title: "Sesi 3 — FFA Jive", categoryName: "FFA Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 4, key: "sesi_4", title: "Sesi 4 — Semifinal FFA Cha-Cha-Cha (6)", categoryName: "FFA Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 5, key: "sesi_5", title: "Sesi 5 — Semifinal Rumba (6)", categoryName: "FFA Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 6, key: "sesi_6", title: "Sesi 6 — Semifinal Jive (6)", categoryName: "FFA Jive", round: "Semi Final", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 7, key: "sesi_7", title: "Sesi 7 — Final FFA Cha-Cha-Cha (Placing 1–6)", categoryName: "FFA Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
+      { sesi: 8, key: "sesi_8", title: "Sesi 8 — Final FFA Rumba (Placing 1–6)", categoryName: "FFA Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
+      { sesi: 9, key: "sesi_9", title: "Sesi 9 — Final FFA Jive (Placing 1–6)", categoryName: "FFA Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true },
+      { sesi: 10, key: "sesi_10", title: "Sesi 10 — Solo Cha-Cha-Cha", categoryName: "Solo Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
+      { sesi: 11, key: "sesi_11", title: "Sesi 11 — Solo Rumba", categoryName: "Solo Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 12, key: "sesi_12", title: "Sesi 12 — Solo Jive", categoryName: "Solo Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 13, key: "sesi_13", title: "Sesi 13 — Perempat Final Solo Cha-Cha-Cha (10)", categoryName: "Solo Cha-Cha-Cha", round: "Perempat Final", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
+      { sesi: 14, key: "sesi_14", title: "Sesi 14 — Semifinal Solo Rumba (6)", categoryName: "Solo Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 15, key: "sesi_15a", title: "Sesi 15a — Semifinal Solo Cha-Cha-Cha (6)", categoryName: "Solo Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 16, key: "sesi_15b", title: "Sesi 15b — Final Solo Rumba (Placing 1–6)", categoryName: "Solo Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
+      { sesi: 17, key: "sesi_16", title: "Sesi 16 — Final Cha-Cha-Cha (Placing 1–6)", categoryName: "Final Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
+      { sesi: 18, key: "sesi_17", title: "Sesi 17 — Final Jive (Placing 1–6)", categoryName: "Final Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true }
+    ];
+
+    function buildSampleParticipantsForSession(sesiNum, count) {
+      const names = [
+        "Putu & Komang", "Made & Ayu", "Nyoman & Sari", "Ketut & Dewi", "Agus & Rina",
+        "Budi & Tania", "Rama & Shinta", "Dewa & Bulan", "Arjuna & Citra", "Bayu & Tari",
+        "Eka & Melati", "Gede & Ratna"
+      ];
+      const baseBib = sesiNum * 100 + 1;
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        out.push({
+          bib: String(baseBib + i),
+          name: names[i % names.length] + " #" + (i + 1)
+        });
+      }
+      return out;
+    }
+
+    
     function buildSeedData() {
       const seededCategories = [
         {
@@ -2421,8 +2461,22 @@
       return `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /dancesport_sessions/{document=**} {
-      allow read, write: if true;
+    // Dokumen registrasi daftar sesi lomba
+    match /dancesport_sessions/_SESSION_REGISTRY {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAny(['sessions', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Dokumen tiap sesi pertandingan & suara juri
+    match /dancesport_sessions/{sessionId} {
+      allow read: if sessionId != "_SESSION_REGISTRY";
+      allow create, update: if sessionId != "_SESSION_REGISTRY"
+        && request.resource.data is map
+        && request.resource.data.keys().hasAll(['categories', 'judges', 'activeRound', 'activeDance'])
+        && request.resource.data.categories is list
+        && request.resource.data.judges is map;
+      allow delete: if false;
     }
   }
 }`;
@@ -2592,6 +2646,15 @@ service cloud.firestore {
       }
     }
 
+    function validateSessionPayloadBeforeWrite(docObj) {
+      if (!docObj || typeof docObj !== "object") return false;
+      if (!Array.isArray(docObj.categories) || docObj.categories.length === 0) return false;
+      if (!docObj.judges || typeof docObj.judges !== "object") return false;
+      if (!ROUNDS_ORDER.includes(docObj.activeRound)) return false;
+      if (!docObj.activeDance || typeof docObj.activeDance !== "string") return false;
+      return true;
+    }
+
     async function persistState() {
       state.updatedAt = Date.now();
       if (!sessionRef) return;
@@ -2608,6 +2671,9 @@ service cloud.firestore {
             };
           });
           state.votes = mergedVotes;
+        }
+        if (!validateSessionPayloadBeforeWrite(state)) {
+          throw new Error("Struktur data sesi tidak memenuhi skema Firestore.");
         }
         await sessionRef.set(state, { merge: false });
         if (rtChannel) rtChannel.postMessage({ type: 'STATE_UPDATED', session: currentSession, payload: state });
@@ -2648,8 +2714,8 @@ service cloud.firestore {
       email: "gdeyudi86@gmail.com",
       password: "yudi123"
     };
-    let isAdminAuthenticated = false;
-    let pendingTargetRole = null;
+    var isAdminAuthenticated = false;
+    var pendingTargetRole = null;
     let editingScoreTarget = null; // { judgeId, bib }
 
     function isAdminUser() {
@@ -2973,45 +3039,7 @@ service cloud.firestore {
     }
 
     
-        const SESSIONS_17_PRESET = [
-      { sesi: 1, key: "sesi_1", title: "Sesi 1 — FFA Cha-Cha-Cha", categoryName: "FFA Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 2, key: "sesi_2", title: "Sesi 2 — FFA Rumba", categoryName: "FFA Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 3, key: "sesi_3", title: "Sesi 3 — FFA Jive", categoryName: "FFA Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 4, key: "sesi_4", title: "Sesi 4 — Semifinal FFA Cha-Cha-Cha (6)", categoryName: "FFA Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 5, key: "sesi_5", title: "Sesi 5 — Semifinal Rumba (6)", categoryName: "FFA Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 6, key: "sesi_6", title: "Sesi 6 — Semifinal Jive (6)", categoryName: "FFA Jive", round: "Semi Final", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 7, key: "sesi_7", title: "Sesi 7 — Final FFA Cha-Cha-Cha (Placing 1–6)", categoryName: "FFA Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
-      { sesi: 8, key: "sesi_8", title: "Sesi 8 — Final FFA Rumba (Placing 1–6)", categoryName: "FFA Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
-      { sesi: 9, key: "sesi_9", title: "Sesi 9 — Final FFA Jive (Placing 1–6)", categoryName: "FFA Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true },
-      { sesi: 10, key: "sesi_10", title: "Sesi 10 — Solo Cha-Cha-Cha", categoryName: "Solo Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
-      { sesi: 11, key: "sesi_11", title: "Sesi 11 — Solo Rumba", categoryName: "Solo Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 12, key: "sesi_12", title: "Sesi 12 — Solo Jive", categoryName: "Solo Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 13, key: "sesi_13", title: "Sesi 13 — Perempat Final Solo Cha-Cha-Cha (10)", categoryName: "Solo Cha-Cha-Cha", round: "Perempat Final", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
-      { sesi: 14, key: "sesi_14", title: "Sesi 14 — Semifinal Solo Rumba (6)", categoryName: "Solo Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 15, key: "sesi_15a", title: "Sesi 15a — Semifinal Solo Cha-Cha-Cha (6)", categoryName: "Solo Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 16, key: "sesi_15b", title: "Sesi 15b — Final Solo Rumba (Placing 1–6)", categoryName: "Solo Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
-      { sesi: 17, key: "sesi_16", title: "Sesi 16 — Final Cha-Cha-Cha (Placing 1–6)", categoryName: "Final Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
-      { sesi: 18, key: "sesi_17", title: "Sesi 17 — Final Jive (Placing 1–6)", categoryName: "Final Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true }
-    ];
-
-    function buildSampleParticipantsForSession(sesiNum, count) {
-      const names = [
-        "Putu & Komang", "Made & Ayu", "Nyoman & Sari", "Ketut & Dewi", "Agus & Rina",
-        "Budi & Tania", "Rama & Shinta", "Dewa & Bulan", "Arjuna & Citra", "Bayu & Tari",
-        "Eka & Melati", "Gede & Ratna"
-      ];
-      const baseBib = sesiNum * 100 + 1;
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        out.push({
-          bib: String(baseBib + i),
-          name: names[i % names.length] + " #" + (i + 1)
-        });
-      }
-      return out;
-    }
-
-    function applySesi17PresetByNumber(sesiNumOrKey) {
+        function applySesi17PresetByNumber(sesiNumOrKey) {
       const preset = SESSIONS_17_PRESET.find((s) => s.key === String(sesiNumOrKey) || s.sesi === Number(sesiNumOrKey));
       if (!preset) return;
       const catId = "cat_sesi_" + preset.sesi;
@@ -4075,7 +4103,7 @@ service cloud.firestore {
             } else {
               const fresh = buildSeedData();
               fresh.eventName = `Kejuaraan Dancesport (${initialCode})`;
-              dbFirestore.collection("dancesport_sessions").doc(initialCode).set(fresh, { merge: false })
+              dbFirestore.collection("dancesport_sessions").doc(initialCode).set(fresh, { merge: true })
                 .then(() => {
                   registerSessionInRegistry(initialCode, fresh.eventName);
                   applySessionDataToUI(initialCode, fresh, "Firestore Terhubung");

@@ -2316,25 +2316,177 @@
     
     
     const SESSIONS_17_PRESET = [
-      { sesi: 1, key: "sesi_1", title: "Sesi 1 — FFA Cha-Cha-Cha", categoryName: "FFA Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 2, key: "sesi_2", title: "Sesi 2 — FFA Rumba", categoryName: "FFA Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 3, key: "sesi_3", title: "Sesi 3 — FFA Jive", categoryName: "FFA Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 4, key: "sesi_4", title: "Sesi 4 — Semifinal FFA Cha-Cha-Cha (6)", categoryName: "FFA Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 5, key: "sesi_5", title: "Sesi 5 — Semifinal Rumba (6)", categoryName: "FFA Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 6, key: "sesi_6", title: "Sesi 6 — Semifinal Jive (6)", categoryName: "FFA Jive", round: "Semi Final", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 7, key: "sesi_7", title: "Sesi 7 — Final FFA Cha-Cha-Cha (Placing 1–6)", categoryName: "FFA Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
-      { sesi: 8, key: "sesi_8", title: "Sesi 8 — Final FFA Rumba (Placing 1–6)", categoryName: "FFA Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
-      { sesi: 9, key: "sesi_9", title: "Sesi 9 — Final FFA Jive (Placing 1–6)", categoryName: "FFA Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true },
-      { sesi: 10, key: "sesi_10", title: "Sesi 10 — Solo Cha-Cha-Cha", categoryName: "Solo Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
-      { sesi: 11, key: "sesi_11", title: "Sesi 11 — Solo Rumba", categoryName: "Solo Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 12, key: "sesi_12", title: "Sesi 12 — Solo Jive", categoryName: "Solo Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
-      { sesi: 13, key: "sesi_13", title: "Sesi 13 — Perempat Final Solo Cha-Cha-Cha (10)", categoryName: "Solo Cha-Cha-Cha", round: "Perempat Final", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
-      { sesi: 14, key: "sesi_14", title: "Sesi 14 — Semifinal Solo Rumba (6)", categoryName: "Solo Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
-      { sesi: 15, key: "sesi_15a", title: "Sesi 15a — Semifinal Solo Cha-Cha-Cha (6)", categoryName: "Solo Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
-      { sesi: 16, key: "sesi_15b", title: "Sesi 15b — Final Solo Rumba (Placing 1–6)", categoryName: "Solo Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
-      { sesi: 17, key: "sesi_16", title: "Sesi 16 — Final Cha-Cha-Cha (Placing 1–6)", categoryName: "Final Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
-      { sesi: 18, key: "sesi_17", title: "Sesi 17 — Final Jive (Placing 1–6)", categoryName: "Final Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true }
-    ];
+      {
+            "sesi": 1,
+            "key": "sesi_1",
+            "title": "Sesi 1 — FFA Cha-Cha-Cha",
+            "categoryName": "Sesi 1 — FFA Cha-Cha-Cha",
+            "round": "Penyisihan",
+            "dance": "Cha-Cha-Cha",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 2,
+            "key": "sesi_2",
+            "title": "Sesi 2 — FFA Rumba",
+            "categoryName": "Sesi 2 — FFA Rumba",
+            "round": "Penyisihan",
+            "dance": "Rumba",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 3,
+            "key": "sesi_3",
+            "title": "Sesi 3 — FFA Jive",
+            "categoryName": "Sesi 3 — FFA Jive",
+            "round": "Penyisihan",
+            "dance": "Jive",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 4,
+            "key": "sesi_4",
+            "title": "Sesi 4 — Semifinal FFA Cha-Cha-Cha",
+            "categoryName": "Sesi 4 — Semifinal FFA Cha-Cha-Cha",
+            "round": "Semi Final",
+            "dance": "Cha-Cha-Cha",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 5,
+            "key": "sesi_5",
+            "title": "Sesi 5 — Semifinal Rumba",
+            "categoryName": "Sesi 5 — Semifinal Rumba",
+            "round": "Semi Final",
+            "dance": "Rumba",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 6,
+            "key": "sesi_6",
+            "title": "Sesi 6 — Semifinal Jive",
+            "categoryName": "Sesi 6 — Semifinal Jive",
+            "round": "Semi Final",
+            "dance": "Jive",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 7,
+            "key": "sesi_7",
+            "title": "Sesi 7 — Final FFA Cha-Cha-Cha",
+            "categoryName": "Sesi 7 — Final FFA Cha-Cha-Cha",
+            "round": "Final",
+            "dance": "Cha-Cha-Cha",
+            "quota": 6,
+            "isFinal": true
+      },
+      {
+            "sesi": 8,
+            "key": "sesi_8",
+            "title": "Sesi 8 — Final FFA Rumba",
+            "categoryName": "Sesi 8 — Final FFA Rumba",
+            "round": "Final",
+            "dance": "Rumba",
+            "quota": 6,
+            "isFinal": true
+      },
+      {
+            "sesi": 9,
+            "key": "sesi_9",
+            "title": "Sesi 9 — Final FFA Jive",
+            "categoryName": "Sesi 9 — Final FFA Jive",
+            "round": "Final",
+            "dance": "Jive",
+            "quota": 6,
+            "isFinal": true
+      },
+      {
+            "sesi": 10,
+            "key": "sesi_10",
+            "title": "Sesi 10 — Solo Cha-Cha-Cha",
+            "categoryName": "Sesi 10 — Solo Cha-Cha-Cha",
+            "round": "Penyisihan",
+            "dance": "Cha-Cha-Cha",
+            "quota": 10,
+            "isFinal": false
+      },
+      {
+            "sesi": 11,
+            "key": "sesi_11",
+            "title": "Sesi 11 — Solo Rumba",
+            "categoryName": "Sesi 11 — Solo Rumba",
+            "round": "Penyisihan",
+            "dance": "Rumba",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 12,
+            "key": "sesi_12",
+            "title": "Sesi 12 — Solo Jive",
+            "categoryName": "Sesi 12 — Solo Jive",
+            "round": "Penyisihan",
+            "dance": "Jive",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 13,
+            "key": "sesi_13",
+            "title": "Sesi 13 — Perempat Final Solo Cha-Cha-Cha",
+            "categoryName": "Sesi 13 — Perempat Final Solo Cha-Cha-Cha",
+            "round": "Perempat Final",
+            "dance": "Cha-Cha-Cha",
+            "quota": 10,
+            "isFinal": false
+      },
+      {
+            "sesi": 14,
+            "key": "sesi_14",
+            "title": "Sesi 14 — Semifinal Solo Rumba",
+            "categoryName": "Sesi 14 — Semifinal Solo Rumba",
+            "round": "Semi Final",
+            "dance": "Rumba",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 15,
+            "key": "sesi_15",
+            "title": "Sesi 15 — Semifinal Solo Cha-Cha-Cha",
+            "categoryName": "Sesi 15 — Semifinal Solo Cha-Cha-Cha",
+            "round": "Semi Final",
+            "dance": "Cha-Cha-Cha",
+            "quota": 6,
+            "isFinal": false
+      },
+      {
+            "sesi": 16,
+            "key": "sesi_16",
+            "title": "Sesi 16 — Final Cha-Cha-Cha",
+            "categoryName": "Sesi 16 — Final Cha-Cha-Cha",
+            "round": "Final",
+            "dance": "Cha-Cha-Cha",
+            "quota": 6,
+            "isFinal": true
+      },
+      {
+            "sesi": 17,
+            "key": "sesi_17",
+            "title": "Sesi 17 — Final Jive",
+            "categoryName": "Sesi 17 — Final Jive",
+            "round": "Final",
+            "dance": "Jive",
+            "quota": 6,
+            "isFinal": true
+      }
+];
 
     function buildSampleParticipantsForSession(sesiNum, count) {
       const names = [
@@ -2355,33 +2507,11 @@
 
     
     function buildSeedData() {
-      const seededCategories = [
-        {
-          id: "cat_latin_ffa",
-          name: "FFA Cha-Cha-Cha",
-          participants: [
-            { bib: "101", name: "Putu & Komang" },
-            { bib: "102", name: "Made & Ayu" },
-            { bib: "103", name: "Nyoman & Sari" },
-            { bib: "104", name: "Ketut & Dewi" },
-            { bib: "105", name: "Agus & Rina" },
-            { bib: "106", name: "Budi & Tania" },
-            { bib: "107", name: "Rama & Shinta" },
-            { bib: "108", name: "Dewa & Bulan" }
-          ]
-        }
-      ];
-
-      SESSIONS_17_PRESET.forEach((s) => {
-        const catId = "cat_" + s.key;
-        if (!seededCategories.some((c) => c.id === catId || c.name === s.categoryName)) {
-          seededCategories.push({
-            id: catId,
-            name: s.categoryName,
-            participants: buildSampleParticipantsForSession(s.sesi, s.isFinal ? 6 : Math.max(s.quota + 2, 8))
-          });
-        }
-      });
+      const seededCategories = SESSIONS_17_PRESET.map((s) => ({
+        id: "cat_sesi_" + s.sesi,
+        name: s.categoryName,
+        participants: []
+      }));
 
       return {
         seededAt: Date.now(),
@@ -2533,7 +2663,25 @@ service cloud.firestore {
 
     function normalizeDoc(raw) {
       const seed = buildSeedData();
-      const cats = Array.isArray(raw && raw.categories) && raw.categories.length ? raw.categories : seed.categories;
+      const rawCats = Array.isArray(raw && raw.categories) ? raw.categories : [];
+      const cats = SESSIONS_17_PRESET.map((s) => {
+        const catId = "cat_sesi_" + s.sesi;
+        const found = rawCats.find((c) => c && (c.id === catId || c.name === s.categoryName || c.name === s.title));
+        return {
+          id: catId,
+          name: found?.name || s.categoryName,
+          participants: Array.isArray(found?.participants) ? found.participants : []
+        };
+      });
+      rawCats.forEach((extra) => {
+        if (extra && extra.id && !cats.some((c) => c.id === extra.id)) {
+          cats.push({
+            id: extra.id,
+            name: extra.name || extra.id,
+            participants: Array.isArray(extra.participants) ? extra.participants : []
+          });
+        }
+      });
       const validCatId = cats.some((c) => c.id === raw?.activeCategoryId) ? raw.activeCategoryId : cats[0].id;
       return {
         seededAt: raw?.seededAt || Date.now(),
@@ -2714,7 +2862,37 @@ service cloud.firestore {
       email: "gdeyudi86@gmail.com",
       password: "yudi123"
     };
-    var isAdminAuthenticated = false;
+    const ADMIN_SESSION_STORAGE_KEY = "dancesport_admin_auth_v26";
+    function readSavedAdminAuth() {
+      try {
+        const raw = localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.email === ADMIN_AUTH_CONFIG.email && parsed.authenticated === true) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+    function writeSavedAdminAuth(roleVal, sessionCodeVal) {
+      try {
+        localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify({
+          email: ADMIN_AUTH_CONFIG.email,
+          authenticated: true,
+          role: roleVal || "server",
+          sessionCode: (sessionCodeVal || currentSession || "BALI2026").toUpperCase(),
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+    function clearSavedAdminAuth() {
+      try {
+        localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    const _savedAdmin = readSavedAdminAuth();
+    var isAdminAuthenticated = !!_savedAdmin;
     var pendingTargetRole = null;
     let editingScoreTarget = null; // { judgeId, bib }
 
@@ -2734,7 +2912,16 @@ service cloud.firestore {
       if (emailEl) emailEl.value = "";
       if (passEl) passEl.value = "";
       document.getElementById("adminLoginModal").classList.remove("hidden");
-      setTimeout(() => {
+      if (_savedAdmin && _savedAdmin.role === "server") {
+      const targetCode = (_savedAdmin.sessionCode || currentSession || "BALI2026").toUpperCase();
+      const sInput = document.getElementById("sessionInput");
+      if (sInput) sInput.value = targetCode;
+      currentSession = targetCode;
+      isAdminAuthenticated = true;
+      completeRoleActivation("server");
+    }
+
+    setTimeout(() => {
         if (emailEl) emailEl.focus();
       }, 40);
     }
@@ -2753,6 +2940,8 @@ service cloud.firestore {
       if (emailInput === ADMIN_AUTH_CONFIG.email.toLowerCase() && passInput === ADMIN_AUTH_CONFIG.password) {
         isAdminAuthenticated = true;
         const nextRole = pendingTargetRole || "server";
+        const activeCode = (document.getElementById("sessionInput")?.value || currentSession || "BALI2026").trim().toUpperCase();
+        writeSavedAdminAuth(nextRole, activeCode);
         closeAdminLoginModal();
         completeRoleActivation(nextRole);
       } else {
@@ -2768,6 +2957,9 @@ service cloud.firestore {
       const rawCode = document.getElementById("sessionInput").value.trim().toUpperCase();
       currentSession = rawCode || "BALI2026";
       currentRole = role;
+      if (role === "server" && isAdminAuthenticated) {
+        writeSavedAdminAuth("server", currentSession);
+      }
 
       document.getElementById("viewLogin").classList.add("hidden");
       document.getElementById("btnExitRole").classList.remove("hidden");
@@ -2827,6 +3019,7 @@ service cloud.firestore {
       }
       currentRole = null;
       isAdminAuthenticated = false;
+      clearSavedAdminAuth();
       document.getElementById("viewLogin").classList.remove("hidden");
       document.getElementById("viewServer").classList.add("hidden");
       document.getElementById("viewJudge").classList.add("hidden");
@@ -3037,32 +3230,33 @@ service cloud.firestore {
       persistState();
       renderUI();
     }
-
-    
-        function applySesi17PresetByNumber(sesiNumOrKey) {
+    function applySesi17PresetByNumber(sesiNumOrKey) {
       const preset = SESSIONS_17_PRESET.find((s) => s.key === String(sesiNumOrKey) || s.sesi === Number(sesiNumOrKey));
       if (!preset) return;
       const catId = "cat_sesi_" + preset.sesi;
-      const pCount = preset.isFinal ? 6 : Math.max(preset.quota + 2, 8);
       let catObj = state.categories.find((c) => c.id === catId || c.name === preset.categoryName);
       if (!catObj) {
         catObj = {
           id: catId,
           name: preset.categoryName,
-          participants: buildSampleParticipantsForSession(preset.sesi, pCount)
+          participants: []
         };
         state.categories.push(catObj);
-      } else if (preset.isFinal && (catObj.participants || []).length > 6) {
-        catObj.participants = catObj.participants.slice(0, 6);
       }
 
       state.activeCategoryId = catObj.id;
       state.activeRound = preset.round;
       state.activeDance = preset.dance;
       state.danceSequence = preset.dance;
+      state.eventName = preset.title;
       state.quota = preset.quota;
       state.autoQuotaByParticipants = false;
       autoAdvanceTriggeredForRound = null;
+
+      // Sync target category dropdown on Tab 2 so admin can immediately enter participants for that Sesi
+      const targetSel = document.getElementById("targetCatSelect");
+      if (targetSel) targetSel.value = catObj.id;
+
       persistState();
       renderUI();
     }
@@ -3119,7 +3313,18 @@ service cloud.firestore {
     }
 
     function onControlChange() {
+      const prevCatId = state.activeCategoryId;
       state.activeCategoryId = document.getElementById("ctrlCategory").value;
+      if (prevCatId !== state.activeCategoryId) {
+        const matchedPreset = SESSIONS_17_PRESET.find((s) => ("cat_sesi_" + s.sesi) === state.activeCategoryId);
+        if (matchedPreset) {
+          state.activeRound = matchedPreset.round;
+          state.activeDance = matchedPreset.dance;
+          state.danceSequence = matchedPreset.dance;
+          state.eventName = matchedPreset.title;
+          state.quota = matchedPreset.quota;
+        }
+      }
       state.activeRound = document.getElementById("ctrlRound").value;
       state.activeDance = document.getElementById("ctrlDance").value.trim() || "Dance";
       state.quota = Math.max(1, parseInt(document.getElementById("ctrlQuota").value || 4, 10));

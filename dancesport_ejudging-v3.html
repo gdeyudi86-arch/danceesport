@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dancesport E-Judging & Scrutineering (Cloud Firestore Sync)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-light: #dbeafe;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --success-border: #22c55e;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Header */
+    .topbar {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      background: #0284c7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.local { background: #f59e0b; }
+    .dot.error { background: #ef4444; }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin: 0 0 12px 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .btn:hover { filter: brightness(0.96); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-warning { background: var(--warning); color: #fff; border-color: var(--warning); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .btn-lg { padding: 14px 20px; font-size: 1.02rem; }
+    .btn-block { width: 100%; }
+
+    /* Form elements */
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .space-between { justify-content: space-between; }
+
+    /* Login screen */
+    .login-wrap {
+      max-width: 580px;
+      margin: 24px auto;
+    }
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .role-btn {
+      padding: 14px 10px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .role-btn.server {
+      grid-column: 1 / -1;
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1e3a8a;
+    }
+    .role-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 16px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Judge checklist */
+    .judge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .judge-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .judge-item.active {
+      background: #eff6ff;
+      border-color: #60a5fa;
+    }
+    .judge-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .judge-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 0;
+    }
+    .judge-check input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-wait { background: var(--warning-bg); color: var(--warning); }
+    .badge-info { background: var(--primary-light); color: var(--primary); }
+    .badge-off { background: #e2e8f0; color: #475569; }
+
+    /* Judge tablet number grid */
+    .bib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 12px;
+      margin: 14px 0 84px 0;
+    }
+    .bib-card {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 8px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 98px;
+    }
+    .bib-card:active { transform: scale(0.95); }
+    .bib-card.selected {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #14532d;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+    }
+    .bib-num {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .bib-name {
+      font-size: 0.78rem;
+      margin-top: 4px;
+      color: var(--text-muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bib-card.selected .bib-name { color: #166534; font-weight: 600; }
+
+    /* Sticky judge footer */
+    .judge-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 2px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 90;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: center;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+    td.left, th.left { text-align: left; }
+    tr.qualified { background: #f0fdf4; }
+
+    .hidden { display: none !important; }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+    .alert-info { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+    .alert-success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+
+    @media print {
+      .no-print, .topbar, .tabs, .judge-footer { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #999; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span>Dancesport E-Judging</span>
+      <span class="brand-badge">Firestore Sync</span>
+    </div>
+    <div class="flex">
+      <div class="sync-status" id="syncBadge" title="Status koneksi Cloud Firestore">
+        <span class="dot local" id="syncDot"></span>
+        <span id="syncText">Menghubungkan Firestore...</span>
+      </div>
+      <span id="headerSessionInfo" class="badge badge-info hidden"></span>
+      <button class="btn btn-sm hidden no-print" id="btnLogout" onclick="logout()">Keluar / Ganti Peran</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== VIEW 1: LOGIN ==================== -->
+    <section id="viewLogin" class="login-wrap">
+      <div class="card">
+        <h1 class="card-title" style="font-size:1.35rem;">Masuk Sistem Penilaian Dancesport</h1>
+        <p class="subtitle">
+          Terintegrasi langsung dengan <b>Cloud Firestore</b> (<code>danceesport</code>). Gunakan <b>Kode Sesi</b> yang sama di perangkat <b>Server / Scrutineer</b> dan semua <b>Tablet Juri</b>.
+        </p>
+
+        <div id="firestoreNotice" class="alert alert-info">
+          <b>Cloud Firestore Aktif:</b> Dokumen sesi disimpan pada koleksi <code>dancesport_sessions/{KODE_SESI}</code> dan disinkronkan secara <i>real-time</i> via <code>onSnapshot</code>.
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label for="inputSessionCode">Kode Sesi Lomba (Wajib Sama di Semua Perangkat)</label>
+          <input type="text" id="inputSessionCode" value="BALI2026" placeholder="Contoh: BALI2026" style="font-weight:700; text-transform:uppercase;" />
+        </div>
+
+        <label>Pilih Peran Perangkat Ini:</label>
+        <div class="role-grid">
+          <div class="role-btn server" onclick="enterRole('server')">
+            🖥️ SERVER / SCRUTINEER (Pusat Data & Hasil Semua Juri)
+          </div>
+          <div class="role-btn" onclick="enterRole('j1')">Juri 1</div>
+          <div class="role-btn" onclick="enterRole('j2')">Juri 2</div>
+          <div class="role-btn" onclick="enterRole('j3')">Juri 3</div>
+          <div class="role-btn" onclick="enterRole('j4')">Juri 4</div>
+          <div class="role-btn" onclick="enterRole('j5')">Juri 5</div>
+          <div class="role-btn" onclick="enterRole('j6')">Juri 6</div>
+          <div class="role-btn" onclick="enterRole('j7')">Juri 7</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="font-size:1rem;">Seed Data Awal Firestore & Panduan Cepat</h2>
+        <p class="subtitle">
+          Jika dokumen sesi di Firestore masih kosong saat Server masuk, aplikasi otomatis melakukan <b>Seed</b> data awal (kategori, peserta, dan juri). Anda juga bisa memicu <b>Seed / Reset Data Awal</b> kapan saja dari panel Server.
+        </p>
+        <ol style="margin:0; padding-left:18px; font-size:0.88rem; color:var(--text-muted);">
+          <li>Pastikan <b>Firestore Database</b> sudah dibuat di Firebase Console proyek <code>danceesport</code> dengan aturan baca/tulis aktif (mis. test mode saat uji coba).</li>
+          <li>Buka halaman ini di laptop/tablet utama sebagai <b>SERVER / SCRUTINEER</b> dengan kode sesi yang sama (misal <code>BALI2026</code>).</li>
+          <li>Buka halaman yang sama di tiap tablet juri sebagai <b>Juri 1 s.d. Juri 7</b> dengan kode sesi yang sama.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SERVER / SCRUTINEER ==================== -->
+    <section id="viewServer" class="hidden">
+      <div class="tabs no-print">
+        <button class="tab-btn active" onclick="switchServerTab('kontrol', this)">1. Kontrol & Juri Bertugas</button>
+        <button class="tab-btn" onclick="switchServerTab('peserta', this)">2. Kategori & Nomor Peserta</button>
+        <button class="tab-btn" onclick="switchServerTab('hasil', this)">3. Hasil Semua Juri (Rekap)</button>
+      </div>
+
+      <!-- TAB 1: KONTROL & JURI -->
+      <div id="tabKontrol">
+        <div class="card">
+          <div class="card-title">
+            <span>A. Centang Juri yang Bertugas (3–7 Juri)</span>
+            <div class="flex">
+              <button class="btn btn-sm" onclick="setQuickJudges(3)">Pilih 3 Juri</button>
+              <button class="btn btn-sm" onclick="setQuickJudges(5)">Pilih 5 Juri</button>
+              <button class="btn btn-sm" onclick="setQuickJudges(7)">Pilih 7 Juri</button>
+            </div>
+          </div>
+          <p class="subtitle">Centang juri yang bertugas hari ini dan ubah nama jika diperlukan. Status otomatis tersinkron ke Firestore dan semua tablet juri.</p>
+          <div class="judge-grid" id="judgeChecklistGrid"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">B. Kontrol Babak & Lomba Aktif</h2>
+          <div class="grid-3">
+            <div>
+              <label for="selCategory">Kategori Lomba Aktif</label>
+              <select id="selCategory" onchange="updateActiveState()"></select>
+            </div>
+            <div>
+              <label for="selRound">Babak Berjalan</label>
+              <select id="selRound" onchange="updateActiveState()">
+                <option value="Penyisihan">Penyisihan</option>
+                <option value="Perempat Final">Perempat Final</option>
+                <option value="Semi Final">Semi Final</option>
+                <option value="Final">Final (Ranking 1..N)</option>
+              </select>
+            </div>
+            <div>
+              <label for="inputDance">Tarian / Nomor Lomba</label>
+              <input type="text" id="inputDance" placeholder="Contoh: Cha-Cha-Cha / Waltz" onchange="updateActiveState()" />
+            </div>
+            <div>
+              <label for="inputQuota">Kuota Lolos (Recall)</label>
+              <input type="number" id="inputQuota" min="1" max="50" value="4" onchange="updateActiveState()" />
+            </div>
+          </div>
+          <div class="flex space-between" style="margin-top:14px;">
+            <div class="flex">
+              <button class="btn btn-primary" onclick="pushStateNow()">🔄 Sinkronkan ke Firestore</button>
+              <button class="btn btn-warning" onclick="seedFirestoreData(true)">🌱 Seed / Reset Data Awal</button>
+              <span id="lastSyncMsg" style="font-size:0.84rem; color:var(--text-muted);"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: KATEGORI & PESERTA -->
+      <div id="tabPeserta" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2 class="card-title">Tambah Kategori Lomba Baru</h2>
+            <div class="flex">
+              <input type="text" id="newCategoryName" placeholder="Ketik nama kategori, mis: Solo Latin U-12" style="flex:1;" />
+              <button class="btn btn-primary" onclick="addCategory()">+ Tambah</button>
+            </div>
+            <div id="categoryList" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Input Nomor Peserta</h2>
+            <div style="margin-bottom:10px;">
+              <label for="manageCatSelect">Pilih Kategori untuk Diedit</label>
+              <select id="manageCatSelect" onchange="renderParticipantTable()"></select>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div>
+                <label for="inputBib">Nomor Dada</label>
+                <input type="text" id="inputBib" placeholder="Contoh: 101" />
+              </div>
+              <div>
+                <label for="inputPName">Nama Peserta / Pasangan</label>
+                <input type="text" id="inputPName" placeholder="Contoh: Adi & Sari" />
+              </div>
+            </div>
+            <button class="btn btn-success btn-block" onclick="addParticipant()">+ Tambah Peserta ke Kategori</button>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+            <label for="bulkInput">Import Massal (Format: <code>Nomor - Nama</code> per baris)</label>
+            <textarea id="bulkInput" rows="4" placeholder="101 - Made & Komang&#10;102 - Budi & Ayu&#10;103 - Putri"></textarea>
+            <button class="btn btn-sm" style="margin-top:6px;" onclick="bulkImportParticipants()">Import Semua Baris</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Daftar Peserta di Kategori & Babak Aktif</span>
+            <button class="btn btn-sm btn-danger" onclick="clearParticipantsInCat()">Hapus Semua Peserta di Kategori Ini</button>
+          </h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:90px;">No. Dada</th>
+                  <th class="left">Nama Peserta</th>
+                  <th style="width:180px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="participantTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: HASIL SEMUA JURI -->
+      <div id="tabHasil" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <div>
+              <span id="recapHeaderTitle">Rekapitulasi Hasil Semua Juri</span>
+              <div style="font-size:0.84rem; font-weight:400; color:var(--text-muted);" id="recapHeaderSub"></div>
+            </div>
+            <div class="flex no-print">
+              <button class="btn btn-sm" onclick="simulateRandomJudges()">🎲 Simulasi Juri (Uji Coba)</button>
+              <button class="btn btn-sm btn-danger" onclick="clearCurrentVotes()">Reset Suara Babak Ini</button>
+              <button class="btn btn-sm btn-primary" onclick="exportCSV()">📥 Export CSV</button>
+              <button class="btn btn-sm" onclick="window.print()">🖨️ Cetak</button>
+            </div>
+          </div>
+
+          <div class="flex" style="margin-bottom:12px;" id="judgeProgressBadges"></div>
+
+          <div class="table-wrap">
+            <table id="recapTable">
+              <thead id="recapThead"></thead>
+              <tbody id="recapTbody"></tbody>
+            </table>
+          </div>
+
+          <div class="flex space-between no-print" style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+            <div style="font-size:0.86rem; color:var(--text-muted);" id="promoteHint">
+              Peserta dengan tanda hijau otomatis sesuai kuota lolos.
+            </div>
+            <button class="btn btn-success" onclick="promoteQualified()">
+              Promosikan Peserta Lolos ke Babak Berikutnya ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: TABLET JURI ==================== -->
+    <section id="viewJudge" class="hidden">
+      <div class="card">
+        <div class="flex space-between">
+          <div>
+            <div style="font-size:0.8rem; text-transform:uppercase; font-weight:700; color:var(--primary);" id="judgeRoleBanner">JURI 1</div>
+            <h2 style="margin:2px 0; font-size:1.15rem;" id="judgeEventTitle">Memuat data lomba...</h2>
+            <div style="font-size:0.86rem; color:var(--text-muted);" id="judgeEventSub">-</div>
+          </div>
+          <div class="flex">
+            <button class="btn btn-sm" id="btnToggleNames" onclick="toggleShowNames()">Nama: Tampil</button>
+            <button class="btn btn-sm" onclick="clearMySelection()">Reset Pilihan</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="judgeInactiveAlert" class="alert alert-warn hidden">
+        Perhatian: Juri ini belum dicentang <b>Aktif</b> di panel Server. Pilihan tetap bisa dilihat, namun silakan konfirmasi ke Scrutineer.
+      </div>
+
+      <div id="judgeSentAlert" class="alert alert-success hidden">
+        ✓ Pilihan Anda sudah terkirim ke Firestore & Server Scrutineer! Anda masih bisa mengubah pilihan dan menekan <b>Kirim Ulang</b> jika diperlukan.
+      </div>
+
+      <!-- Mode Recall Grid -->
+      <div id="judgeRecallArea">
+        <div class="bib-grid" id="bibGrid"></div>
+      </div>
+
+      <!-- Mode Final Ranking -->
+      <div id="judgeFinalArea" class="hidden">
+        <div class="card">
+          <p class="subtitle">Mode <b>Babak Final</b>: Pilih peringkat <b>1</b> sampai <b id="finalMaxRank">N</b> untuk setiap nomor peserta (tidak boleh ada peringkat ganda).</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:100px;">No. Dada</th>
+                  <th class="left">Nama Peserta</th>
+                  <th style="width:160px;">Peringkat</th>
+                </tr>
+              </thead>
+              <tbody id="finalRankingBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="judge-footer">
+        <div>
+          <div style="font-size:0.82rem; color:var(--text-muted);" id="judgeCounterLabel">Dipilih</div>
+          <div style="font-size:1.2rem; font-weight:800;" id="judgeCounterValue">0 / 4</div>
+        </div>
+        <button class="btn btn-success btn-lg" onclick="submitJudgeVotes()">
+          📤 Kirim Pilihan ke Server
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Firebase Compat SDK (Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCT47YWoMLz_pM3QD1P3YASdA6Yt6rG1-4",
+      authDomain: "danceesport.firebaseapp.com",
+      projectId: "danceesport",
+      storageBucket: "danceesport.firebasestorage.app",
+      messagingSenderId: "1012902179057",
+      appId: "1:1012902179057:web:3b0a84c04b94d7fe633950",
+      measurementId: "G-N5LKW4XYNN"
+    };
+
+    let firestore = null;
+    let sessionDocRef = null;
+    let unsubscribeSnapshot = null;
+
+    let sessionCode = "BALI2026";
+    let currentRole = null; // 'server' or 'j1'..'j7'
+    let showNames = true;
+
+    function createSeedState() {
+      return {
+        seededAt: Date.now(),
+        updatedAt: Date.now(),
+        activeCategoryId: "cat_1",
+        activeRound: "Penyisihan",
+        activeDance: "Cha-Cha-Cha",
+        quota: 4,
+        judges: {
+          j1: { active: true, name: "Juri 1" },
+          j2: { active: true, name: "Juri 2" },
+          j3: { active: true, name: "Juri 3" },
+          j4: { active: false, name: "Juri 4" },
+          j5: { active: false, name: "Juri 5" },
+          j6: { active: false, name: "Juri 6" },
+          j7: { active: false, name: "Juri 7" }
+        },
+        categories: [
+          {
+            id: "cat_1",
+            name: "FFA Cha-Cha-Cha",
+            participants: [
+              { bib: "101", name: "Putu & Komang" },
+              { bib: "102", name: "Made & Ayu" },
+              { bib: "103", name: "Nyoman & Sari" },
+              { bib: "104", name: "Ketut & Dewi" },
+              { bib: "105", name: "Agus & Rina" },
+              { bib: "106", name: "Budi & Tania" }
+            ]
+          },
+          {
+            id: "cat_2",
+            name: "Couple Standard Ballroom",
+            participants: [
+              { bib: "201", name: "Rama & Shinta" },
+              { bib: "202", name: "Dewa & Bulan" },
+              { bib: "203", name: "Arjuna & Citra" }
+            ]
+          }
+        ],
+        votes: {}
+      };
+    }
+
+    let appState = createSeedState();
+    let localRecallSelection = new Set();
+    let localRankingSelection = {};
+
+    function getRoundKey() {
+      return `${appState.activeCategoryId}__${appState.activeRound}__${(appState.activeDance || "Dance").replace(/[^a-zA-Z0-9]/g, "_")}`;
+    }
+
+    function setSyncBadge(mode, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      dot.className = "dot " + mode;
+      label.textContent = text;
+    }
+
+    function normalizeState(s) {
+      const def = createSeedState();
+      return {
+        seededAt: s.seededAt || Date.now(),
+        updatedAt: s.updatedAt || Date.now(),
+        activeCategoryId: s.activeCategoryId || (Array.isArray(s.categories) && s.categories[0] ? s.categories[0].id : def.activeCategoryId),
+        activeRound: s.activeRound || "Penyisihan",
+        activeDance: s.activeDance || "Cha-Cha-Cha",
+        quota: parseInt(s.quota || 4, 10),
+        judges: s.judges || def.judges,
+        categories: Array.isArray(s.categories) ? s.categories : def.categories,
+        votes: s.votes || {}
+      };
+    }
+
+    async function seedFirestoreData(force = false) {
+      if (!sessionDocRef) return;
+      try {
+        const snap = await sessionDocRef.get();
+        if (!snap.exists || force) {
+          if (force && !confirm("Seed / reset data awal sesi ini di Firestore?")) return;
+          const seed = createSeedState();
+          await sessionDocRef.set(seed, { merge: false });
+          appState = seed;
+          renderCurrentView();
+          const msg = document.getElementById("lastSyncMsg");
+          if (msg) msg.textContent = "Data awal di-seed ke Firestore: " + new Date().toLocaleTimeString("id-ID");
+          if (force) alert("✓ Data awal berhasil di-seed ke Cloud Firestore!");
+        }
+      } catch (err) {
+        console.error("Seed Firestore gagal:", err);
+        setSyncBadge("error", "Error Seed Firestore");
+        alert("Gagal seed ke Firestore: " + err.message);
+      }
+    }
+
+    function initFirestoreConnection() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      if (!window.firebase) {
+        setSyncBadge("error", "SDK Firebase Tidak Termuat");
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        firestore = firebase.firestore();
+        sessionDocRef = firestore.collection("dancesport_sessions").doc(sessionCode);
+        setSyncBadge("online", "Firestore Terhubung");
+
+        unsubscribeSnapshot = sessionDocRef.onSnapshot(
+          async (doc) => {
+            if (doc.exists) {
+              appState = normalizeState(doc.data() || {});
+              if (currentRole && currentRole !== "server") {
+                loadMyPreviousSelection();
+              }
+              renderCurrentView();
+            } else if (currentRole === "server") {
+              await seedFirestoreData(false);
+            }
+          },
+          (err) => {
+            console.error("Firestore onSnapshot error:", err);
+            setSyncBadge("error", "Firestore Error / Izin");
+          }
+        );
+      } catch (e) {
+        console.error("Firestore init error:", e);
+        setSyncBadge("error", "Gagal Inisialisasi Firestore");
+      }
+    }
+
+    async function saveState() {
+      appState.updatedAt = Date.now();
+      if (!sessionDocRef) return;
+      try {
+        await sessionDocRef.set(appState, { merge: false });
+        const msg = document.getElementById("lastSyncMsg");
+        if (msg) msg.textContent = "Tersimpan ke Firestore: " + new Date().toLocaleTimeString("id-ID");
+      } catch (err) {
+        alert("Gagal menyimpan ke Firestore: " + err.message);
+      }
+    }
+
+    async function saveJudgeVote(judgeId, voteObj) {
+      const rKey = getRoundKey();
+      if (!appState.votes) appState.votes = {};
+      if (!appState.votes[rKey]) appState.votes[rKey] = {};
+      appState.votes[rKey][judgeId] = voteObj;
+      appState.updatedAt = Date.now();
+
+      if (!sessionDocRef) return;
+      try {
+        await sessionDocRef.set({
+          updatedAt: appState.updatedAt,
+          votes: {
+            [rKey]: {
+              [judgeId]: voteObj
+            }
+          }
+        }, { merge: true });
+      } catch (err) {
+        alert("Gagal mengirim pilihan ke Firestore: " + err.message);
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function enterRole(role) {
+      const codeInput = document.getElementById("inputSessionCode").value.trim().toUpperCase();
+      sessionCode = codeInput || "BALI2026";
+      currentRole = role;
+
+      document.getElementById("viewLogin").classList.add("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      const info = document.getElementById("headerSessionInfo");
+      info.classList.remove("hidden");
+      info.textContent = `SESI: ${sessionCode} | ${role === "server" ? "SERVER" : role.toUpperCase()}`;
+
+      initFirestoreConnection();
+
+      if (role === "server") {
+        document.getElementById("viewServer").classList.remove("hidden");
+        document.getElementById("viewJudge").classList.add("hidden");
+      } else {
+        document.getElementById("viewServer").classList.add("hidden");
+        document.getElementById("viewJudge").classList.remove("hidden");
+        loadMyPreviousSelection();
+      }
+      renderCurrentView();
+    }
+
+    function logout() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      currentRole = null;
+      document.getElementById("viewLogin").classList.remove("hidden");
+      document.getElementById("viewServer").classList.add("hidden");
+      document.getElementById("viewJudge").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("headerSessionInfo").classList.add("hidden");
+    }
+
+    function switchServerTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tabKontrol").classList.toggle("hidden", tab !== "kontrol");
+      document.getElementById("tabPeserta").classList.toggle("hidden", tab !== "peserta");
+      document.getElementById("tabHasil").classList.toggle("hidden", tab !== "hasil");
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      if (currentRole === "server") {
+        renderJudgeChecklist();
+        renderControlSelectors();
+        renderCategoryList();
+        renderParticipantTable();
+        renderRecapTable();
+      } else if (currentRole) {
+        renderJudgeView();
+      }
+    }
+
+    function getActiveCategory() {
+      return appState.categories.find((c) => c.id === appState.activeCategoryId) || appState.categories[0] || { id: "", name: "-", participants: [] };
+    }
+
+    // ==================== SERVER: JUDGES & CONTROL ====================
+    function renderJudgeChecklist() {
+      const grid = document.getElementById("judgeChecklistGrid");
+      const rKey = getRoundKey();
+      const roundVotes = (appState.votes && appState.votes[rKey]) || {};
+      grid.innerHTML = "";
+      for (let i = 1; i <= 7; i++) {
+        const jid = "j" + i;
+        const j = appState.judges[jid] || { active: false, name: "Juri " + i };
+        const submitted = !!roundVotes[jid];
+        const card = document.createElement("div");
+        card.className = "judge-item" + (j.active ? " active" : "");
+        card.innerHTML = `
+          <div class="judge-header">
+            <label class="judge-check">
+              <input type="checkbox" ${j.active ? "checked" : ""} onchange="toggleJudgeActive('${jid}', this.checked)" />
+              Juri ${i}
+            </label>
+            <span class="badge ${j.active ? (submitted ? "badge-ok" : "badge-wait") : "badge-off"}">
+              ${j.active ? (submitted ? "Kirim ✓" : "Aktif") : "Nonaktif"}
+            </span>
+          </div>
+          <input type="text" value="${escapeHtml(j.name)}" onchange="updateJudgeName('${jid}', this.value)" placeholder="Nama Juri ${i}" />
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function toggleJudgeActive(jid, checked) {
+      appState.judges[jid].active = checked;
+      saveState();
+      renderCurrentView();
+    }
+
+    function updateJudgeName(jid, name) {
+      appState.judges[jid].name = name.trim() || jid.toUpperCase();
+      saveState();
+    }
+
+    function setQuickJudges(count) {
+      for (let i = 1; i <= 7; i++) {
+        appState.judges["j" + i].active = i <= count;
+      }
+      saveState();
+      renderCurrentView();
+    }
+
+    function renderControlSelectors() {
+      const selCat = document.getElementById("selCategory");
+      const manageCat = document.getElementById("manageCatSelect");
+      const prevManage = manageCat.value;
+
+      const opts = appState.categories.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${(c.participants || []).length})</option>`).join("");
+      selCat.innerHTML = opts;
+      selCat.value = appState.activeCategoryId;
+
+      manageCat.innerHTML = opts;
+      manageCat.value = appState.categories.some((c) => c.id === prevManage) ? prevManage : appState.activeCategoryId;
+
+      document.getElementById("selRound").value = appState.activeRound;
+      document.getElementById("inputDance").value = appState.activeDance || "";
+      document.getElementById("inputQuota").value = appState.quota || 4;
+    }
+
+    function updateActiveState() {
+      appState.activeCategoryId = document.getElementById("selCategory").value;
+      appState.activeRound = document.getElementById("selRound").value;
+      appState.activeDance = document.getElementById("inputDance").value.trim() || "Dance";
+      appState.quota = Math.max(1, parseInt(document.getElementById("inputQuota").value || 4, 10));
+      saveState();
+      renderCurrentView();
+    }
+
+    function pushStateNow() {
+      updateActiveState();
+      alert("Data kategori, babak, juri aktif, dan peserta telah disinkronkan ke Firestore!");
+    }
+
+    // ==================== SERVER: CATEGORIES & PARTICIPANTS ====================
+    function renderCategoryList() {
+      const box = document.getElementById("categoryList");
+      if (!appState.categories.length) {
+        box.innerHTML = `<p class="subtitle">Belum ada kategori.</p>`;
+        return;
+      }
+      box.innerHTML = appState.categories.map((c) => `
+        <div class="flex space-between" style="padding:8px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; background:${c.id === appState.activeCategoryId ? "#eff6ff" : "#fff"};">
+          <div>
+            <b>${escapeHtml(c.name)}</b>
+            <span class="badge badge-info">${(c.participants || []).length} peserta</span>
+          </div>
+          <div class="flex">
+            <button class="btn btn-sm" onclick="editCategoryName('${c.id}')">Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCategory('${c.id}')">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addCategory() {
+      const name = document.getElementById("newCategoryName").value.trim();
+      if (!name) return alert("Ketik nama kategori terlebih dahulu.");
+      const id = "cat_" + Date.now();
+      appState.categories.push({ id, name, participants: [] });
+      document.getElementById("newCategoryName").value = "";
+      saveState();
+      renderCurrentView();
+      document.getElementById("manageCatSelect").value = id;
+      renderParticipantTable();
+    }
+
+    function editCategoryName(id) {
+      const cat = appState.categories.find((c) => c.id === id);
+      if (!cat) return;
+      const newName = prompt("Ubah nama kategori:", cat.name);
+      if (newName && newName.trim()) {
+        cat.name = newName.trim();
+        saveState();
+        renderCurrentView();
+      }
+    }
+
+    function deleteCategory(id) {
+      if (appState.categories.length <= 1) return alert("Minimal harus ada 1 kategori.");
+      if (!confirm("Hapus kategori ini beserta daftar pesertanya?")) return;
+      appState.categories = appState.categories.filter((c) => c.id !== id);
+      if (appState.activeCategoryId === id) {
+        appState.activeCategoryId = appState.categories[0].id;
+      }
+      saveState();
+      renderCurrentView();
+    }
+
+    function renderParticipantTable() {
+      const catId = document.getElementById("manageCatSelect").value || appState.activeCategoryId;
+      const cat = appState.categories.find((c) => c.id === catId);
+      const tbody = document.getElementById("participantTableBody");
+      if (!cat || !(cat.participants || []).length) {
+        tbody.innerHTML = `<tr><td colspan="3" style="color:var(--text-muted);">Belum ada peserta di kategori ini.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = cat.participants.map((p, idx) => `
+        <tr>
+          <td><b>${escapeHtml(p.bib)}</b></td>
+          <td class="left">${escapeHtml(p.name)}</td>
+          <td>
+            <button class="btn btn-sm" onclick="editParticipant('${cat.id}', ${idx})">Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteParticipant('${cat.id}', ${idx})">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function addParticipant() {
+      const catId = document.getElementById("manageCatSelect").value;
+      const cat = appState.categories.find((c) => c.id === catId);
+      const bib = document.getElementById("inputBib").value.trim();
+      const name = document.getElementById("inputPName").value.trim() || "Peserta " + bib;
+      if (!cat) return;
+      if (!bib) return alert("Nomor dada wajib diisi.");
+      if (!cat.participants) cat.participants = [];
+      if (cat.participants.some((p) => p.bib === bib)) return alert("Nomor dada " + bib + " sudah ada di kategori ini.");
+      cat.participants.push({ bib, name });
+      document.getElementById("inputBib").value = "";
+      document.getElementById("inputPName").value = "";
+      saveState();
+      renderCurrentView();
+    }
+
+    function editParticipant(catId, idx) {
+      const cat = appState.categories.find((c) => c.id === catId);
+      const p = cat.participants[idx];
+      const newBib = prompt("Nomor Dada:", p.bib);
+      if (newBib === null) return;
+      const newName = prompt("Nama Peserta:", p.name);
+      if (newName === null) return;
+      p.bib = newBib.trim() || p.bib;
+      p.name = newName.trim() || p.name;
+      saveState();
+      renderCurrentView();
+    }
+
+    function deleteParticipant(catId, idx) {
+      const cat = appState.categories.find((c) => c.id === catId);
+      cat.participants.splice(idx, 1);
+      saveState();
+      renderCurrentView();
+    }
+
+    function bulkImportParticipants() {
+      const catId = document.getElementById("manageCatSelect").value;
+      const cat = appState.categories.find((c) => c.id === catId);
+      const text = document.getElementById("bulkInput").value.trim();
+      if (!cat || !text) return;
+      if (!cat.participants) cat.participants = [];
+      let added = 0;
+      text.split(/\r?\n/).forEach((line) => {
+        const clean = line.trim();
+        if (!clean) return;
+        const parts = clean.split(/[-–,|]/);
+        const bib = parts[0].trim();
+        const name = (parts.slice(1).join(" - ").trim()) || ("Peserta " + bib);
+        if (bib && !cat.participants.some((p) => p.bib === bib)) {
+          cat.participants.push({ bib, name });
+          added++;
+        }
+      });
+      document.getElementById("bulkInput").value = "";
+      saveState();
+      renderCurrentView();
+      alert(`Berhasil menambahkan ${added} peserta!`);
+    }
+
+    function clearParticipantsInCat() {
+      const catId = document.getElementById("manageCatSelect").value;
+      const cat = appState.categories.find((c) => c.id === catId);
+      if (!cat || !confirm("Hapus semua peserta di kategori " + cat.name + "?")) return;
+      cat.participants = [];
+      saveState();
+      renderCurrentView();
+    }
+
+    // ==================== SERVER: RECAP & RESULTS ====================
+    function getActiveJudgeIds() {
+      const list = [];
+      for (let i = 1; i <= 7; i++) {
+        if (appState.judges["j" + i] && appState.judges["j" + i].active) list.push("j" + i);
+      }
+      return list;
+    }
+
+    function renderRecapTable() {
+      const cat = getActiveCategory();
+      const activeJudges = getActiveJudgeIds();
+      const rKey = getRoundKey();
+      const roundVotes = (appState.votes && appState.votes[rKey]) || {};
+      const isFinal = appState.activeRound === "Final";
+
+      document.getElementById("recapHeaderTitle").textContent = `${cat.name} — ${appState.activeRound}`;
+      document.getElementById("recapHeaderSub").textContent = `Tarian: ${appState.activeDance} | Juri Aktif: ${activeJudges.length} | Kuota Lolos: ${appState.quota}`;
+
+      document.getElementById("judgeProgressBadges").innerHTML = activeJudges.map((jid) => {
+        const jName = appState.judges[jid].name;
+        const done = !!roundVotes[jid];
+        return `<span class="badge ${done ? "badge-ok" : "badge-wait"}">${escapeHtml(jName)}: ${done ? "Sudah Kirim ✓" : "Menunggu..."}</span>`;
+      }).join("");
+
+      const thead = document.getElementById("recapThead");
+      const tbody = document.getElementById("recapTbody");
+
+      thead.innerHTML = `<tr>
+        <th>Pos</th>
+        <th>No. Dada</th>
+        <th class="left">Nama Peserta</th>
+        ${activeJudges.map((jid) => `<th>${escapeHtml(appState.judges[jid].name)}</th>`).join("")}
+        <th>${isFinal ? "Total Poin Peringkat" : "Total Suara"}</th>
+        <th>Status</th>
+      </tr>`;
+
+      const rows = (cat.participants || []).map((p) => {
+        let total = 0;
+        const cells = activeJudges.map((jid) => {
+          const v = roundVotes[jid];
+          if (!v) return "-";
+          if (isFinal) {
+            const rk = v.ranking ? v.ranking[p.bib] : null;
+            if (rk) total += Number(rk);
+            return rk ? `<b>${rk}</b>` : "-";
+          } else {
+            const yes = Array.isArray(v.recall) && v.recall.includes(p.bib);
+            if (yes) total++;
+            return yes ? `<span style="color:var(--success); font-weight:800;">✓</span>` : "";
+          }
+        });
+        return { p, cells, total };
+      });
+
+      if (isFinal) {
+        rows.sort((a, b) => (a.total || 999) - (b.total || 999));
+      } else {
+        rows.sort((a, b) => b.total - a.total);
+      }
+
+      tbody.innerHTML = rows.length ? rows.map((r, idx) => {
+        const qual = !isFinal && idx < appState.quota && r.total > 0;
+        return `<tr class="${qual ? "qualified" : ""}">
+          <td><b>${idx + 1}</b></td>
+          <td><b>${escapeHtml(r.p.bib)}</b></td>
+          <td class="left">${escapeHtml(r.p.name)}</td>
+          ${r.cells.map((c) => `<td>${c}</td>`).join("")}
+          <td><b>${r.total}</b></td>
+          <td>${isFinal ? `<span class="badge badge-info">Juara ${idx + 1}</span>` : (qual ? `<span class="badge badge-ok">LOLOS</span>` : `<span class="badge badge-off">-</span>`)}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="${activeJudges.length + 5}">Belum ada peserta.</td></tr>`;
+    }
+
+    function simulateRandomJudges() {
+      const cat = getActiveCategory();
+      const activeJudges = getActiveJudgeIds();
+      const participants = cat.participants || [];
+      if (!participants.length) return alert("Tambahkan peserta terlebih dahulu.");
+      const rKey = getRoundKey();
+      if (!appState.votes[rKey]) appState.votes[rKey] = {};
+      const isFinal = appState.activeRound === "Final";
+
+      activeJudges.forEach((jid) => {
+        const shuffled = [...participants].sort(() => Math.random() - 0.5);
+        if (isFinal) {
+          const ranking = {};
+          shuffled.forEach((p, idx) => ranking[p.bib] = idx + 1);
+          appState.votes[rKey][jid] = { ranking, submittedAt: Date.now() };
+        } else {
+          const pick = shuffled.slice(0, Math.min(appState.quota, shuffled.length)).map((p) => p.bib);
+          appState.votes[rKey][jid] = { recall: pick, submittedAt: Date.now() };
+        }
+      });
+      saveState();
+      renderCurrentView();
+    }
+
+    function clearCurrentVotes() {
+      if (!confirm("Reset semua suara juri untuk babak & tarian ini?")) return;
+      const rKey = getRoundKey();
+      delete appState.votes[rKey];
+      saveState();
+      renderCurrentView();
+    }
+
+    function promoteQualified() {
+      const rounds = ["Penyisihan", "Perempat Final", "Semi Final", "Final"];
+      const curIdx = rounds.indexOf(appState.activeRound);
+      if (curIdx === -1 || curIdx >= rounds.length - 1) {
+        return alert("Sudah berada di babak Final.");
+      }
+      const nextRound = rounds[curIdx + 1];
+      const cat = getActiveCategory();
+      const activeJudges = getActiveJudgeIds();
+      const rKey = getRoundKey();
+      const roundVotes = (appState.votes && appState.votes[rKey]) || {};
+
+      const scored = (cat.participants || []).map((p) => {
+        let total = 0;
+        activeJudges.forEach((jid) => {
+          const v = roundVotes[jid];
+          if (v && Array.isArray(v.recall) && v.recall.includes(p.bib)) total++;
+        });
+        return { p, total };
+      }).sort((a, b) => b.total - a.total);
+
+      const winners = scored.slice(0, appState.quota).map((x) => x.p);
+      if (!winners.length) return alert("Belum ada peserta yang lolos.");
+
+      if (!confirm(`Promosikan ${winners.length} peserta teratas ke babak ${nextRound}?`)) return;
+      cat.participants = winners;
+      appState.activeRound = nextRound;
+      saveState();
+      renderCurrentView();
+      alert(`Berhasil! Daftar peserta telah diperbarui ke babak ${nextRound}.`);
+    }
+
+    function exportCSV() {
+      const cat = getActiveCategory();
+      const activeJudges = getActiveJudgeIds();
+      const rKey = getRoundKey();
+      const roundVotes = (appState.votes && appState.votes[rKey]) || {};
+      const isFinal = appState.activeRound === "Final";
+
+      const headers = ["No Dada", "Nama Peserta", ...activeJudges.map((j) => appState.judges[j].name), "Total"];
+      const lines = [headers.join(",")];
+      (cat.participants || []).forEach((p) => {
+        let total = 0;
+        const jVals = activeJudges.map((jid) => {
+          const v = roundVotes[jid];
+          if (!v) return "";
+          if (isFinal) {
+            const rk = v.ranking ? v.ranking[p.bib] : "";
+            if (rk) total += Number(rk);
+            return rk || "";
+          } else {
+            const yes = Array.isArray(v.recall) && v.recall.includes(p.bib);
+            if (yes) total++;
+            return yes ? "1" : "0";
+          }
+        });
+        lines.push([`"${p.bib}"`, `"${p.name.replace(/"/g, '""')}"`, ...jVals, total].join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Hasil_${cat.name}_${appState.activeRound}.csv`.replace(/\s+/g, "_");
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==================== JUDGE TABLET VIEW ====================
+    function loadMyPreviousSelection() {
+      const rKey = getRoundKey();
+      const existing = appState.votes && appState.votes[rKey] && appState.votes[rKey][currentRole];
+      localRecallSelection = new Set(existing && Array.isArray(existing.recall) ? existing.recall : []);
+      localRankingSelection = existing && existing.ranking ? { ...existing.ranking } : {};
+    }
+
+    function renderJudgeView() {
+      const cat = getActiveCategory();
+      const jInfo = appState.judges[currentRole] || { active: false, name: currentRole.toUpperCase() };
+      const isFinal = appState.activeRound === "Final";
+      const rKey = getRoundKey();
+      const hasSubmitted = !!(appState.votes && appState.votes[rKey] && appState.votes[rKey][currentRole]);
+
+      document.getElementById("judgeRoleBanner").textContent = `${jInfo.name.toUpperCase()} (${currentRole.toUpperCase()})`;
+      document.getElementById("judgeEventTitle").textContent = `${cat.name} — ${appState.activeRound}`;
+      document.getElementById("judgeEventSub").textContent = `Tarian: ${appState.activeDance} | ${isFinal ? "Pilih Peringkat 1..N" : "Pilih Kuota: " + appState.quota + " peserta"}`;
+
+      document.getElementById("judgeInactiveAlert").classList.toggle("hidden", !!jInfo.active);
+      document.getElementById("judgeSentAlert").classList.toggle("hidden", !hasSubmitted);
+      document.getElementById("btnToggleNames").textContent = showNames ? "Nama: Tampil" : "Nama: Sembunyi";
+
+      document.getElementById("judgeRecallArea").classList.toggle("hidden", isFinal);
+      document.getElementById("judgeFinalArea").classList.toggle("hidden", !isFinal);
+
+      const participants = cat.participants || [];
+      if (!isFinal) {
+        const grid = document.getElementById("bibGrid");
+        grid.innerHTML = participants.map((p) => {
+          const sel = localRecallSelection.has(p.bib);
+          return `<div class="bib-card ${sel ? "selected" : ""}" onclick="toggleBib('${p.bib}')">
+            <div class="bib-num">${escapeHtml(p.bib)}</div>
+            ${showNames ? `<div class="bib-name">${escapeHtml(p.name)}</div>` : ""}
+          </div>`;
+        }).join("");
+        document.getElementById("judgeCounterLabel").textContent = "Dipilih / Kuota";
+        document.getElementById("judgeCounterValue").textContent = `${localRecallSelection.size} / ${appState.quota}`;
+      } else {
+        document.getElementById("finalMaxRank").textContent = participants.length;
+        const tbody = document.getElementById("finalRankingBody");
+        tbody.innerHTML = participants.map((p) => {
+          const curVal = localRankingSelection[p.bib] || "";
+          const opts = [`<option value="">-- Pilih --</option>`];
+          for (let r = 1; r <= participants.length; r++) {
+            opts.push(`<option value="${r}" ${String(curVal) === String(r) ? "selected" : ""}>Juara ${r}</option>`);
+          }
+          return `<tr>
+            <td><b style="font-size:1.25rem;">${escapeHtml(p.bib)}</b></td>
+            <td class="left">${showNames ? escapeHtml(p.name) : "<i>Disembunyikan</i>"}</td>
+            <td>
+              <select onchange="setFinalRank('${p.bib}', this.value)">${opts.join("")}</select>
+            </td>
+          </tr>`;
+        }).join("");
+        const filled = Object.values(localRankingSelection).filter(Boolean).length;
+        document.getElementById("judgeCounterLabel").textContent = "Peringkat Terisi";
+        document.getElementById("judgeCounterValue").textContent = `${filled} / ${participants.length}`;
+      }
+    }
+
+    function toggleBib(bib) {
+      if (localRecallSelection.has(bib)) {
+        localRecallSelection.delete(bib);
+      } else {
+        if (localRecallSelection.size >= appState.quota) {
+          alert(`Kuota maksimal adalah ${appState.quota} peserta. Lepas salah satu pilihan terlebih dahulu.`);
+          return;
+        }
+        localRecallSelection.add(bib);
+      }
+      renderJudgeView();
+    }
+
+    function setFinalRank(bib, val) {
+      if (val) {
+        Object.keys(localRankingSelection).forEach((k) => {
+          if (k !== bib && String(localRankingSelection[k]) === String(val)) {
+            delete localRankingSelection[k];
+          }
+        });
+        localRankingSelection[bib] = parseInt(val, 10);
+      } else {
+        delete localRankingSelection[bib];
+      }
+      renderJudgeView();
+    }
+
+    function toggleShowNames() {
+      showNames = !showNames;
+      renderJudgeView();
+    }
+
+    function clearMySelection() {
+      localRecallSelection.clear();
+      localRankingSelection = {};
+      renderJudgeView();
+    }
+
+    function submitJudgeVotes() {
+      const isFinal = appState.activeRound === "Final";
+      const voteObj = {
+        submittedAt: Date.now(),
+        recall: isFinal ? [] : Array.from(localRecallSelection),
+        ranking: isFinal ? { ...localRankingSelection } : {}
+      };
+      saveJudgeVote(currentRole, voteObj);
+      renderJudgeView();
+      alert("✓ Pilihan Anda berhasil dikirim ke Firestore & Server!");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>

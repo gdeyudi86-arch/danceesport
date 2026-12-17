@@ -1238,7 +1238,7 @@
             class="input-control mono"
             value="BALI2026"
             placeholder="Contoh: BALI2026 atau PORPROV-LATIN"
-            oninput="onLobbySessionCodeInput(this.value)"
+            oninput="onLobbySessionCodeInput(this.value)" onchange="onLobbySessionCodeInput(this.value)" onkeyup="onLobbySessionCodeInput(this.value)"
             style="font-size:1.08rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em;"
           />
         </div>
@@ -2056,18 +2056,36 @@
       subscribeLobbyPreview(code);
     }
 
+    let firestoreSettingsApplied = false;
     function ensureFirestoreApp() {
       if (!window.firebase || !firebase.firestore) {
         setConnectionIndicator("error", "Firestore SDK Gagal Dimuat");
         return null;
       }
-      if (!firebase.apps.length) {
-        firebase.initializeApp(FIREBASE_CONFIG);
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        if (!dbFirestore) {
+          dbFirestore = firebase.firestore();
+        }
+        if (!firestoreSettingsApplied) {
+          firestoreSettingsApplied = true;
+          try {
+            dbFirestore.settings({
+              experimentalAutoDetectLongPolling: true,
+              useFetchStreams: false
+            });
+          } catch (settingsErr) {
+            // settings() can only be called before first firestore op; safe to ignore if already started
+          }
+        }
+        return dbFirestore;
+      } catch (e) {
+        console.error("ensureFirestoreApp error:", e);
+        setConnectionIndicator("error", "Gagal Inisialisasi Firestore");
+        return null;
       }
-      if (!dbFirestore) {
-        dbFirestore = firebase.firestore();
-      }
-      return dbFirestore;
     }
 
     
@@ -2080,6 +2098,9 @@
       if (typeof registryUnsub === "function") registryUnsub();
       registryUnsub = db.collection("dancesport_sessions").onSnapshot(
         (colSnap) => {
+          if (!currentRole) {
+            setConnectionIndicator("online", "Firestore Terhubung");
+          }
           const nextMap = {};
           colSnap.forEach((docSnap) => {
             if (!docSnap.exists) return;
@@ -2125,7 +2146,11 @@
         previewUnsub = null;
       }
       previewUnsub = db.collection("dancesport_sessions").doc(code).onSnapshot(
+        { includeMetadataChanges: true },
         (snap) => {
+          if (!currentRole) {
+            setConnectionIndicator("online", snap.metadata && snap.metadata.fromCache ? "Firestore Terhubung (Cache)" : "Firestore Terhubung");
+          }
           const titleEl = document.getElementById("lobbyPreviewEventTitle");
           const detailEl = document.getElementById("lobbyPreviewDetail");
           const badgeEl = document.getElementById("lobbyPreviewConfirmedJudges");
@@ -2149,8 +2174,36 @@
             badgeEl.textContent = "0 Juri Terkonfirmasi";
           }
         },
-        () => {}
+        (err) => {
+          console.error("Lobby preview error:", err);
+          if (!currentRole) {
+            setConnectionIndicator("error", "Firestore Error: " + (err && err.code ? err.code : "Koneksi Gagal"));
+          }
+        }
       );
+
+      db.collection("dancesport_sessions").doc(code).get().then((snap) => {
+        if (!currentRole) {
+          setConnectionIndicator("online", "Firestore Terhubung");
+        }
+        const titleEl = document.getElementById("lobbyPreviewEventTitle");
+        const detailEl = document.getElementById("lobbyPreviewDetail");
+        const badgeEl = document.getElementById("lobbyPreviewConfirmedJudges");
+        if (titleEl && detailEl && badgeEl && snap.exists) {
+          const d = normalizeDoc(snap.data());
+          const activeCat = d.categories.find((c) => c.id === d.activeCategoryId) || d.categories[0];
+          const confirmedCount = getSortedJudgeKeys(d.judges).filter((k) => d.judges[k]?.active).length;
+          titleEl.textContent = d.eventName || `Lomba Sesi ${code}`;
+          detailEl.textContent = `Kategori: ${activeCat?.name || "-"} • Babak: ${d.activeRound} • Tarian: ${d.activeDance}`;
+          badgeEl.textContent = `${confirmedCount} Juri Terkonfirmasi`;
+          state = d;
+          renderLoginJudgeTiles(d.judges);
+        }
+      }).catch((err) => {
+        if (!currentRole) {
+          setConnectionIndicator("error", "Firestore Error: " + (err && err.code ? err.code : "Cek Rules"));
+        }
+      });
     }
 
     async function registerSessionInRegistry(code, eventName) {
@@ -2368,10 +2421,7 @@
       return `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /dancesport_sessions/{sessionId} {
-      allow read, write: if true;
-    }
-    match /dancesport_sessions/{sessionId}/{subcollection=**} {
+    match /dancesport_sessions/{document=**} {
       allow read, write: if true;
     }
   }
@@ -2502,7 +2552,7 @@ service cloud.firestore {
       }
 
       if (!window.firebase || !firebase.firestore) {
-        setConnectionIndicator("error", "Firestore SDK Gagal Dimuat");
+        setConnectionIndicator("error", "Firestore SDK Gagal Dimuat (Cek Koneksi/Blokir CDN)");
         return;
       }
 
@@ -2512,18 +2562,17 @@ service cloud.firestore {
         }
         dbFirestore = firebase.firestore();
         sessionRef = dbFirestore.collection("dancesport_sessions").doc(currentSession);
-        setConnectionIndicator("online", "Firestore Terhubung");
+        setConnectionIndicator("local", "Menyinkronkan Firestore...");
 
         unsubDoc = sessionRef.onSnapshot(
+          { includeMetadataChanges: true },
           async (docSnap) => {
+            setConnectionIndicator("online", docSnap.metadata && docSnap.metadata.fromCache ? "Firestore Terhubung (Cache)" : "Firestore Terhubung");
             if (docSnap.exists) {
               state = normalizeDoc(docSnap.data());
-              subscribeSessionRegistry();
-    renderLoginJudgeTiles(state.judges);
-    renderKnownSessionQuickButtons();
-    renderAdminSessionRegistry();
-    subscribeSessionRegistry();
-    subscribeLobbyPreview(document.getElementById("sessionInput")?.value || currentSession);
+              renderLoginJudgeTiles(state.judges);
+              renderKnownSessionQuickButtons();
+              renderAdminSessionRegistry();
               if (currentRole && currentRole !== "server") {
                 loadJudgeDraftFromState();
               }
@@ -2666,6 +2715,17 @@ service cloud.firestore {
       if (role === "server") {
         document.getElementById("viewServer").classList.remove("hidden");
         document.getElementById("viewJudge").classList.add("hidden");
+        if (sessionRef) {
+          sessionRef.get().then((snap) => {
+            if (!snap.exists) {
+              const initDoc = buildSeedData();
+              initDoc.eventName = `Lomba ${currentSession}`;
+              sessionRef.set(initDoc, { merge: false }).then(() => {
+                registerSessionInRegistry(currentSession, initDoc.eventName);
+              });
+            }
+          }).catch(() => {});
+        }
       } else {
         document.getElementById("viewServer").classList.add("hidden");
         document.getElementById("viewJudge").classList.remove("hidden");
@@ -3958,8 +4018,18 @@ service cloud.firestore {
     
     ensureFirestoreApp();
     subscribeSessionRegistry();
-    subscribeLobbyPreview(document.getElementById("sessionInput")?.value || currentSession);
+    subscribeLobbyPreview((document.getElementById("sessionInput")?.value || currentSession).trim().toUpperCase());
     renderLoginJudgeTiles(state.judges);
+    setTimeout(() => {
+      const lbl = document.getElementById("syncLabel");
+      if (lbl && lbl.textContent.includes("Menghubungkan")) {
+        if (!window.firebase || !firebase.firestore) {
+          setConnectionIndicator("error", "Firestore SDK Gagal Dimuat");
+        } else {
+          setConnectionIndicator("error", "Koneksi Lambat / Cek Firestore Rules");
+        }
+      }
+    }, 4500);
 
   </script>
 </body>

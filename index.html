@@ -4016,17 +4016,88 @@ service cloud.firestore {
       return escapeText(str).replace(/'/g, "&#39;");
     }
     
+    function saveLocalSessionMirror(code, docObj) {
+      try {
+        localStorage.setItem("dancesport_session_" + code, JSON.stringify(docObj));
+      } catch (e) {}
+    }
+
+    function loadLocalSessionMirror(code) {
+      try {
+        const raw = localStorage.getItem("dancesport_session_" + code);
+        return raw ? normalizeDoc(JSON.parse(raw)) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applySessionDataToUI(code, docObj, sourceLabel) {
+      state = normalizeDoc(docObj);
+      saveLocalSessionMirror(code, state);
+      const titleEl = document.getElementById("lobbyPreviewEventTitle");
+      const detailEl = document.getElementById("lobbyPreviewDetail");
+      const badgeEl = document.getElementById("lobbyPreviewConfirmedJudges");
+      if (titleEl && detailEl && badgeEl) {
+        const activeCat = state.categories.find((c) => c.id === state.activeCategoryId) || state.categories[0];
+        const confirmedCount = getSortedJudgeKeys(state.judges).filter((k) => state.judges[k]?.active).length;
+        titleEl.textContent = state.eventName || `Lomba Sesi ${code}`;
+        detailEl.textContent = `Kategori: ${activeCat?.name || "-"} • Babak: ${state.activeRound} • Tarian: ${state.activeDance}`;
+        badgeEl.textContent = `${confirmedCount} Juri Terkonfirmasi`;
+      }
+      renderLoginJudgeTiles(state.judges);
+      renderKnownSessionQuickButtons();
+      renderAdminSessionRegistry();
+      if (currentRole && currentRole !== "server") {
+        loadJudgeDraftFromState();
+      }
+      if (currentRole) {
+        renderUI();
+      }
+      if (sourceLabel) {
+        setConnectionIndicator("online", sourceLabel);
+      }
+    }
+
     ensureFirestoreApp();
     subscribeSessionRegistry();
-    subscribeLobbyPreview((document.getElementById("sessionInput")?.value || currentSession).trim().toUpperCase());
-    renderLoginJudgeTiles(state.judges);
+    (function initInitialSessionView() {
+      const initialCode = (document.getElementById("sessionInput")?.value || currentSession).trim().toUpperCase() || "BALI2026";
+      const cached = loadLocalSessionMirror(initialCode);
+      if (cached) {
+        applySessionDataToUI(initialCode, cached, "Sinkronisasi Lokal & Firestore");
+      }
+      subscribeLobbyPreview(initialCode);
+      if (dbFirestore) {
+        dbFirestore.collection("dancesport_sessions").doc(initialCode).get()
+          .then((snap) => {
+            if (snap.exists) {
+              applySessionDataToUI(initialCode, snap.data(), "Firestore Terhubung");
+            } else {
+              const fresh = buildSeedData();
+              fresh.eventName = `Kejuaraan Dancesport (${initialCode})`;
+              dbFirestore.collection("dancesport_sessions").doc(initialCode).set(fresh, { merge: false })
+                .then(() => {
+                  registerSessionInRegistry(initialCode, fresh.eventName);
+                  applySessionDataToUI(initialCode, fresh, "Firestore Terhubung");
+                })
+                .catch((err) => {
+                  setConnectionIndicator("error", "Firestore Error: " + (err && err.code ? err.code : "Cek Rules"));
+                });
+            }
+          })
+          .catch((err) => {
+            setConnectionIndicator("error", "Firestore Error: " + (err && err.code ? err.code : "Cek Koneksi"));
+          });
+      }
+    })();
+
     setTimeout(() => {
       const lbl = document.getElementById("syncLabel");
       if (lbl && lbl.textContent.includes("Menghubungkan")) {
         if (!window.firebase || !firebase.firestore) {
           setConnectionIndicator("error", "Firestore SDK Gagal Dimuat");
         } else {
-          setConnectionIndicator("error", "Koneksi Lambat / Cek Firestore Rules");
+          setConnectionIndicator("error", "Belum Terhubung — Cek Firestore Rules / Jaringan");
         }
       }
     }, 4500);

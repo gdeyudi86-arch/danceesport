@@ -1038,6 +1038,125 @@
       body { background: #ffffff; }
       .surface-card { box-shadow: none; border: 1px solid #94a3b8; }
     }
+  
+    /* ==================== MOBILE RESPONSIVE & COMFORTABLE TYPOGRAPHY ==================== */
+    @media (max-width: 768px) {
+      .app-main {
+        padding: 14px 12px 104px;
+      }
+      .surface-card, .judge-stage-banner {
+        padding: 16px 14px;
+        border-radius: 14px;
+      }
+      .header-inner {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+      }
+      .brand-name {
+        font-size: 0.96rem;
+      }
+      .brand-sub {
+        font-size: 0.7rem;
+      }
+      .status-chip, .session-pill {
+        font-size: 0.72rem;
+        padding: 5px 9px;
+      }
+      .card-heading {
+        font-size: 1.02rem;
+        line-height: 1.3;
+      }
+      .card-desc {
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+      .input-control, .select-control, .textarea-control {
+        font-size: 16px; /* prevent iOS auto-zoom & comfortable touch input */
+        padding: 10px 12px;
+      }
+      .table-input-cell {
+        font-size: 15px;
+        padding: 8px 9px;
+      }
+      .btn {
+        padding: 9px 12px;
+        font-size: 0.84rem;
+      }
+      .btn-lg {
+        padding: 11px 14px;
+        font-size: 0.9rem;
+      }
+      .grid-2, .grid-4, .session-manager-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .kpi-value {
+        font-size: 1.2rem;
+      }
+      .nav-tabs {
+        width: 100%;
+        padding: 5px;
+        gap: 4px;
+      }
+      .nav-tab {
+        padding: 8px 11px;
+        font-size: 0.8rem;
+      }
+      table.data-table {
+        font-size: 0.82rem;
+      }
+      table.data-table th, table.data-table td {
+        padding: 8px 8px;
+      }
+      .bib-touch-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 110px;
+      }
+      .bib-tile {
+        min-height: 92px;
+        padding: 12px 6px;
+        border-radius: 13px;
+      }
+      .bib-number {
+        font-size: 1.65rem;
+      }
+      .bib-caption {
+        font-size: 0.72rem;
+        line-height: 1.25;
+      }
+      .judge-dock-inner {
+        padding: 10px 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .judge-dock-inner .btn-lg {
+        padding: 9px 12px;
+        font-size: 0.84rem;
+      }
+      .judge-dock-counter {
+        font-size: 1.08rem;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .bib-touch-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1363,6 +1482,17 @@
             <div>
               <label class="field-label" for="ctrlDanceSequence">Daftar Urutan Tarian (Pisahkan Koma, untuk Tombol Selanjutnya Juri)</label>
               <input type="text" id="ctrlDanceSequence" class="input-control" placeholder="Contoh: Cha-Cha-Cha, Rumba, Jive" onchange="onControlChange()" />
+            </div>
+          </div>
+
+          
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">
+            <label class="field-label" for="sesi17QuickSelect">Preset Rundown Sesi 1 – 17 (Cha-Cha-Cha, Rumba, Jive)</label>
+            <div class="row-gap">
+              <select id="sesi17QuickSelect" class="select-control" style="flex:1;"></select>
+              <button type="button" class="btn btn-primary" onclick="applySesi17PresetByNumber(document.getElementById('sesi17QuickSelect').value)">
+                <span>Terapkan Sesi Terpilih</span>
+              </button>
             </div>
           </div>
 
@@ -1932,6 +2062,7 @@
               sessionRegistryCache = { ...sessionRegistryCache, ...data.sessions };
               renderKnownSessionQuickButtons();
               renderAdminSessionRegistry();
+      renderSesi17Selector();
             }
           }
         },
@@ -2640,6 +2771,84 @@
       });
       persistState();
       renderUI();
+    }
+
+    
+    const SESSIONS_17_PRESET = [
+      { sesi: 1, title: "Sesi 1 — FFA Cha-Cha-Cha", categoryName: "FFA Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 2, title: "Sesi 2 — FFA Rumba", categoryName: "FFA Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 3, title: "Sesi 3 — FFA Jive", categoryName: "FFA Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 4, title: "Sesi 4 — Semifinal FFA Cha-Cha-Cha (6 Besar)", categoryName: "FFA Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 5, title: "Sesi 5 — Semifinal FFA Rumba (6 Besar)", categoryName: "FFA Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 6, title: "Sesi 6 — Semifinal FFA Jive (6 Besar)", categoryName: "FFA Jive", round: "Semi Final", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 7, title: "Sesi 7 — Final FFA Cha-Cha-Cha (Placing 1–6)", categoryName: "FFA Cha-Cha-Cha", round: "Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: true },
+      { sesi: 8, title: "Sesi 8 — Final FFA Rumba (Placing 1–6)", categoryName: "FFA Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
+      { sesi: 9, title: "Sesi 9 — Final FFA Jive (Placing 1–6)", categoryName: "FFA Jive", round: "Final", dance: "Jive", quota: 6, isFinal: true },
+      { sesi: 10, title: "Sesi 10 — Solo Cha-Cha-Cha", categoryName: "Solo Cha-Cha-Cha", round: "Penyisihan", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
+      { sesi: 11, title: "Sesi 11 — Solo Rumba", categoryName: "Solo Rumba", round: "Penyisihan", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 12, title: "Sesi 12 — Solo Jive", categoryName: "Solo Jive", round: "Penyisihan", dance: "Jive", quota: 6, isFinal: false },
+      { sesi: 13, title: "Sesi 13 — Perempat Final Solo Cha-Cha-Cha (10 Besar)", categoryName: "Solo Cha-Cha-Cha", round: "Perempat Final", dance: "Cha-Cha-Cha", quota: 10, isFinal: false },
+      { sesi: 14, title: "Sesi 14 — Semifinal Solo Rumba (6 Besar)", categoryName: "Solo Rumba", round: "Semi Final", dance: "Rumba", quota: 6, isFinal: false },
+      { sesi: 15, title: "Sesi 15 — Semifinal Solo Cha-Cha-Cha (6 Besar)", categoryName: "Solo Cha-Cha-Cha", round: "Semi Final", dance: "Cha-Cha-Cha", quota: 6, isFinal: false },
+      { sesi: 16, title: "Sesi 16 — Final Solo Rumba (Placing 1–6)", categoryName: "Solo Rumba", round: "Final", dance: "Rumba", quota: 6, isFinal: true },
+      { sesi: 17, title: "Sesi 17 — Final Solo Cha-Cha-Cha & Jive (Placing 1–6)", categoryName: "Final Cha-Cha-Cha & Jive", round: "Final", dance: "Cha-Cha-Cha & Jive", quota: 6, isFinal: true }
+    ];
+
+    function buildSampleParticipantsForSession(sesiNum, count) {
+      const names = [
+        "Putu & Komang", "Made & Ayu", "Nyoman & Sari", "Ketut & Dewi", "Agus & Rina",
+        "Budi & Tania", "Rama & Shinta", "Dewa & Bulan", "Arjuna & Citra", "Bayu & Tari",
+        "Eka & Melati", "Gede & Ratna"
+      ];
+      const baseBib = sesiNum * 100 + 1;
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        out.push({
+          bib: String(baseBib + i),
+          name: names[i % names.length] + " #" + (i + 1)
+        });
+      }
+      return out;
+    }
+
+    function applySesi17PresetByNumber(sesiNum) {
+      const preset = SESSIONS_17_PRESET.find((s) => s.sesi === Number(sesiNum));
+      if (!preset) return;
+      const catId = "cat_sesi_" + preset.sesi;
+      const pCount = preset.isFinal ? 6 : Math.max(preset.quota + 2, 8);
+      let catObj = state.categories.find((c) => c.id === catId || c.name === preset.categoryName);
+      if (!catObj) {
+        catObj = {
+          id: catId,
+          name: preset.categoryName,
+          participants: buildSampleParticipantsForSession(preset.sesi, pCount)
+        };
+        state.categories.push(catObj);
+      } else if (preset.isFinal && (catObj.participants || []).length > 6) {
+        catObj.participants = catObj.participants.slice(0, 6);
+      }
+
+      state.activeCategoryId = catObj.id;
+      state.activeRound = preset.round;
+      state.activeDance = preset.dance;
+      state.danceSequence = preset.dance;
+      state.quota = preset.quota;
+      state.autoQuotaByParticipants = false;
+      autoAdvanceTriggeredForRound = null;
+      persistState();
+      renderUI();
+    }
+
+    function renderSesi17Selector() {
+      const sel = document.getElementById("sesi17QuickSelect");
+      if (!sel) return;
+      const matched = SESSIONS_17_PRESET.find((s) =>
+        s.round === state.activeRound &&
+        s.dance.toLowerCase() === (state.activeDance || "").toLowerCase()
+      );
+      sel.innerHTML = SESSIONS_17_PRESET.map((s) =>
+        `<option value="${s.sesi}" ${matched && matched.sesi === s.sesi ? "selected" : ""}>${escapeText(s.title)} — Kuota ${s.quota}</option>`
+      ).join("");
     }
 
     function renderControlForm() {
